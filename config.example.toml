@@ -1,0 +1,49 @@
+# config.example.toml — valori FINTI per il provisioning via USB (spec 002, ADR-0003).
+#
+# Come si usa:
+#   1. copia questo file in `config.toml` nella radice del repo:
+#        copy config.example.toml config.toml
+#   2. sostituisci i valori con quelli reali (password incluse);
+#   3. invia alla board:  python -P tools/provision.py
+#
+# `config.toml` e' escluso da git (.gitignore): NON committare mai credenziali reali.
+# Le chiavi assenti da questo file non vengono inviate: la board mantiene i suoi valori.
+# Le sezioni e le chiavi devono essere quelle elencate qui; un nome sbagliato o un tipo
+# sbagliato interrompe lo script prima di aprire la porta.
+
+[wifi]
+ssid = "MiaRete"
+password = "cambiami"
+
+[net]
+# Nome host della board (a-z, 0-9, trattino; max 32). Default: device_id "co2-xxxxxx".
+# hostname = "co2-studio"
+# IP statico: ip, netmask e gateway vanno impostati TUTTI insieme oppure nessuno.
+# Default: DHCP (nessun IP statico).
+# ip = "192.168.1.50"
+# netmask = "255.255.255.0"
+# gateway = "192.168.1.1"
+# dns = "192.168.1.1"
+
+[mqtt]
+host = "192.168.1.10"
+port = 1883
+username = "co2"
+password = "cambiami"
+# Radice dei topic MQTT. Default: "co2/<device_id>" (es. co2/co2-a1b2c3).
+# base_topic = "co2/co2-studio"
+
+[sensor]
+measure_mode = "low_power"    # "low_power" oppure "periodic"
+temp_offset_c = 4.0           # offset di temperatura in gradi C (0.0 - 20.0); fabbrica 4.0
+altitude_m = 0                # altitudine sul livello del mare in metri (0 - 3000)
+asc_enabled = true            # autocalibrazione ASC attiva
+asc_target_ppm = 420          # valore di riferimento ASC in ppm (400 - 1000), ADR-0005
+asc_initial_period_h = 44     # periodo ASC iniziale in ore (multiplo di 4)
+asc_standard_period_h = 156   # periodo ASC standard in ore (multiplo di 4)
+
+[telemetry]
+publish_interval_s = 300      # intervallo di pubblicazione in secondi (ADR-0004)
+
+[ha]
+discovery = false             # Home Assistant MQTT discovery
