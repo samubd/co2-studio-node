@@ -1,0 +1,50 @@
+# --- PlatformIO ---
+.pio/
+.pioenvs/
+.piolibdeps/
+
+# --- ESP-IDF / CMake ---
+build/
+sdkconfig.old
+managed_components/
+
+# --- Arduino ---
+*.elf
+*.bin
+*.map
+*.hex
+
+# --- Segreti e configurazioni locali (non committare mai) ---
+secrets.h
+**/secrets.h
+*.env
+.env*
+credentials*.json
+
+# --- Editor / IDE ---
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*~
+
+# --- Sistema operativo ---
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Python (script di test/strumenti) ---
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# --- Log e output temporanei ---
+*.log
+!kb/**/*.log
+logs/
+tmp/
+
+# --- Claude Code / oh-my-claudecode (stato locale) ---
+.claude/settings.local.json
+.omc/
