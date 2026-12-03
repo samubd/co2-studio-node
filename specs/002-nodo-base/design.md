@@ -76,6 +76,40 @@ riconnessioni Wi-Fi), `telemetry` (ultima media ed età), `sensor` (ultima lettu
 `log`, `config …`, `info`, `reboot` (spec 000), `debug …` (D7). Non si registrano `led`/`button` (il LED è del
 task `ui`) né `i2c` (`i2c freq` cambierebbe il bus sotto il task di misura).
 
+## Contratto dei comandi (per T3, T4 e `hil_002.py`)
+
+Formato della CLI della spec 000: righe `chiave=valore` (più coppie per riga separate da spazi), poi `OK` o `ERR`.
+
+| Comando | Task | Risposta |
+| :--- | :---: | :--- |
+| `status` | T4 | `state=unprovisioned\|wifi_connecting\|running device_id= hostname= ip= rssi_dbm= uptime_s= heap_free= heap_min= wifi_reconnects= sensor=starting\|ok\|fault` (`ip=`/`rssi_dbm=` vuoti se non connesso) |
+| `sensor` | T3 | `state=starting\|ok\|fault mode=low_power\|periodic co2_ppm= temp_c= rh_pct= age_ms= running_s=` e `transactions= nack= timeout= crc_errors= recoveries= consecutive_errors=` |
+| `telemetry` | T3 | `valid=0\|1 co2_ppm= temperature_c= humidity_rh= samples= age_s= interval_s= period_samples=` (`valid=0`: nessuna media ancora) |
+| `sensor frc <ppm>` | T3 | bloccante fino a ~3 min + 2 s: `correction_ppm=<n>` + OK; `ERR 2` (range 400–2000), `ERR 13 frc_failed`, `ERR 14 sensor_fault` |
+| `debug sensor_fail <n>` | T3 | OK; le prossime `n` letture falliscono come errori di bus (contano per il recupero) |
+| `debug wdt` | T3 | OK; il task di misura smette di nutrire il watchdog → riavvio in ~30 s con `reset_reason=task_wdt` |
+| `log` | T1 | righe `t_ms=<n> msg=<testo>` dalla più vecchia |
+
+Eventi del log usati dai test (prefissi): `boot reset_reason=`, `stato: <da> -> <a>`, `wifi: tentativo <n> fra <s> s`,
+`wifi: ip <ip>`, `sensore: recupero`, `sensore: fault`, `sensore: ok`, `media: periodo vuoto`, `frc: correzione <n>`,
+`config: salvati <gruppi>`.
+
+API C di `measure` (per T4 e la spec 003):
+
+```c
+typedef struct { bool valid; float co2_ppm, temperature_c, humidity_rh; uint16_t samples; int64_t t_ms; } measure_avg_t;
+typedef void (*measure_avg_cb_t)(const measure_avg_t *avg, void *ctx);   /* a ogni fine periodo, dal task di misura */
+esp_err_t measure_start(void);                                            /* crea il task, legge config, si iscrive ai cambi */
+esp_err_t measure_register_avg_cb(measure_avg_cb_t cb, void *ctx);
+void measure_get_last_avg(measure_avg_t *out);
+typedef enum { MEASURE_SENSOR_STARTING, MEASURE_SENSOR_OK, MEASURE_SENSOR_FAULT } measure_sensor_state_t;
+measure_sensor_state_t measure_sensor_state(void);
+esp_err_t measure_frc(uint16_t target_ppm, int16_t *correction_ppm, uint32_t timeout_ms);  /* bloccante */
+esp_err_t measure_set_pressure(uint16_t hpa);                             /* per la spec 003 */
+esp_err_t measure_sensor_factory_reset(void);                             /* per la spec 003 */
+esp_err_t measure_cli_register(void);                                     /* sensor, telemetry, debug */
+```
+
 ## Test
 
 - **PC (`test_host`):** validazione delle chiavi e dei vincoli, media (scarti, periodo vuoto, cambio di modalità),
