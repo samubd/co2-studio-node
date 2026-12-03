@@ -1,6 +1,6 @@
 # 001 — Bring-up del sensore SCD41: requisiti
 
-**Stato:** bozza (design e task si scrivono dopo il completamento della spec 000 e con il sensore collegato).
+**Stato:** in attesa di approvazione (design e task scritti il 2026-12-03, sensore cablato).
 **Fonte:** §3 di [specifica originale](../../kb/raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md), riletta per il Wemos S2 mini.
 **Prerequisito:** spec [000-ambiente-e-board](../000-ambiente-e-board/requirements.md) completata (CLI seriale, bus I2C, CRC-8 testato).
 
