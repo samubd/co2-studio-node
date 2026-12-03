@@ -201,3 +201,13 @@ download mode; recupero senza pulsanti con esptool.
 REQ-001-19 PASS: l'SCD41 risponde a `get`/`set_automatic_self_calibration_target`. Si applica il primo caso
 dell'[ADR-0005](decisions/0005-calibrazione-e-reset.md): chiave `asc_target_ppm`, default 420 ppm.
 Pagine: [domande aperte](domande-aperte.md), [calibrazione ASC](scd41/calibrazione-asc.md).
+
+## [2026-12-03] test | Spec 001: prova del respiro, aerazione, temperatura
+Con l'utente: REQ-001-07 PASS (`hil_001.py --phases B --interactive`: baseline 1698 ppm, picco 3256 ppm, RH
++13,5 %, rientro a 1844 ppm in 3 min); la sezione B del [report](tests/001-hil-report-2026-12-03.md) è ora quella di
+questa esecuzione. Prova informale di aerazione interrotta dopo 200 s per il freddo (1771 → 618 ppm, ancora in
+discesa) e confronto con il termometro dell'utente (16,7 °C): l'offset di fabbrica di 4 °C è adeguato a regime in
+periodic ([prova di aerazione](tests/001-prova-aerazione-2026-12-03.md),
+[compensazione](scd41/compensazione-temperatura-e-pressione.md)). Fase D (30 min) interrotta da Claude Code dopo
+~4 min (48 letture senza errori) per memoria del PC insufficiente: da ripetere. `hil_001.py`: le righe d'intestazione
+non si ripetono più nel log di ogni sezione del report (limite di 150 righe).

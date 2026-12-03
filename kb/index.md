@@ -82,7 +82,8 @@ rappresentano la specifica vigente.
 
 - [Esiti spec 000](tests/000-ambiente-e-board.md): una riga per task con test, esito ed evidenza.
 - [Report HIL spec 000 del 2026-12-03](tests/000-hil-report-2026-12-03.md): esito per requisito di REQ-000-04…09 sulla board, log e conferme dell'utente.
-- [Report HIL spec 001 del 2026-12-03](tests/001-hil-report-2026-12-03.md): fasi A, B, C (respiro MANUAL), valori di fabbrica del sensore, ASC target supportato.
+- [Report HIL spec 001 del 2026-12-03](tests/001-hil-report-2026-12-03.md): fasi A, B, C, compresa la prova del respiro, valori di fabbrica del sensore, ASC target supportato.
+- [Prova di aerazione 2026-12-03](tests/001-prova-aerazione-2026-12-03.md): prova informale con finestra aperta (CO₂ 1771 → 618 ppm in 200 s, plateau non raggiunto) e confronto della temperatura con il riferimento dell'utente (offset 4 °C adeguato a regime in periodic).
 - [Esiti spec 001](tests/001-bring-up-scd41.md): una riga per task della spec 001 (bring-up SCD41) con test, esito ed evidenza.
 
 ## Troubleshooting

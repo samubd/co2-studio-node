@@ -649,7 +649,10 @@ def verdicts(ph):
 def section_text(ph, v, ctx, cmd):
     rows = "\n".join("| %s | %s | %s |" % (r, v[r][0], v[r][1].replace("|", "/")) for r in REQS[ph.name])
     extra = "\n".join("- " + e for e in ph.extra)
-    keep = [l for l in ph.log if not l.startswith(("    t_ms=", "  REQ-", "  watch ", "  fine fase"))]
+    # intestazione (firmware, stop, statistiche iniziali, seriale) gia' riportata sopra: fuori dal log
+    skip = ("    t_ms=", "  REQ-", "  watch ", "  fine fase", "firmware ", "  scd stop:", "  statistiche iniziali",
+            "  seriale sensore:")
+    keep = [l for l in ph.log if not l.startswith(skip)]
     log = "\n".join(keep[-28:])
     return """## Fase %(n)s — %(t)s
 

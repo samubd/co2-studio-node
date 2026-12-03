@@ -23,9 +23,13 @@ il campo è in °C con step 0,1.
 Letti in idle sul nostro sensore prima di ogni modifica: `temp_offset` = **4,00 °C** (valore di fabbrica),
 `altitude` = 0 m, `pressure_hpa` = **0** (compensazione non impostata; resta 0 anche dopo `reinit`). `set temp_offset 2.0`,
 `altitude 100` e `pressure 1013` (anche durante la misura) sono accettati e riletti. Un `powerdown` + `wakeup`
-riporta i parametri in RAM ai valori di EEPROM (offset 2,00 → 4,00, altitudine 100 → 0). Osservazione: in low
-power la temperatura letta è scesa da ~16 a ~11 °C in 2,5 min (meno autoriscaldamento) rispetto alla misura periodic
-(~14 °C): a parità di offset, T e RH dipendono dalla modalità. Evidenza: [report HIL spec 001](../tests/001-hil-report-2026-12-03.md).
+riporta i parametri in RAM ai valori di EEPROM (offset 2,00 → 4,00, altitudine 100 → 0). Evidenza: [report HIL spec 001](../tests/001-hil-report-2026-12-03.md).
+
+**Autoriscaldamento (osservato il 2026-12-03, riferimento dell'utente 16,7 °C):** con l'offset di fabbrica di 4 °C,
+il sensore a regime in periodic legge ~17,0 °C (ok); subito dopo l'avvio da idle ~14 °C; in low power la lettura
+scende (da ~16 a ~12 °C in 2,5 min). L'offset di fabbrica va bene per la misura periodic continua; in low power ne
+servirebbe uno più piccolo, e le prime letture dopo uno start sono basse. Dettagli:
+[prova di aerazione e temperatura](../tests/001-prova-aerazione-2026-12-03.md).
 
 ## Pressione ambiente
 
