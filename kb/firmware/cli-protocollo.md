@@ -1,7 +1,7 @@
 ---
 titolo: CLI su USB CDC — protocollo, codici e API
 tag: [firmware, cli, protocollo, esp_console, usb-cdc]
-fonti: [../specs/000-ambiente-e-board/design.md D3 "Protocollo della CLI", tests/000-ambiente-e-board.md, ../../firmware/components/cli/include/cli.h, ../../firmware/components/cli/cli.c, ../../firmware/components/cli/cli_port.c, https://github.com/espressif/esp-idf/blob/v6.1.1/components/esp_usb_cdc_rom_console/vfs_cdcacm.c]
+fonti: [../specs/000-ambiente-e-board/design.md D3 "Protocollo della CLI", tests/000-ambiente-e-board.md, cli-comandi-scd.md, ../../firmware/components/cli/include/cli.h, ../../firmware/components/cli/cli.c, ../../firmware/components/cli/cli_port.c, https://github.com/espressif/esp-idf/blob/v6.1.1/components/esp_usb_cdc_rom_console/vfs_cdcacm.c]
 aggiornato: 2026-12-03
 stato: verificato
 ---
@@ -27,6 +27,7 @@ Componente `firmware/components/cli/` (T4 della [spec 000](../../specs/000-ambie
 | 2 | `invalid_arguments` | numero o valore degli argomenti non valido (anche altri errori interni di `esp_console`) |
 | 3 | `line_too_long` | riga oltre 128 caratteri: si scarta fino al newline e si risponde **una sola volta** |
 | 10+ | scelto dal componente | errori hardware (`10` = errore I2C: `ERR 10 i2c_error`, T6) |
+| 11–15 | `nack`/`timeout`, `crc`, errore del sensore, `not_idle`/…, `not_supported` | sensore SCD41 (comando `scd`, T2 spec 001): [comandi scd](cli-comandi-scd.md) |
 
 Comandi presenti: `help` (`cmd=<nome>` per ogni comando in ordine di registrazione, poi `OK`) e `ping` (`OK`)
 (T4); `info`, `led`, `button`, `reboot` (T5, sotto); `i2c` (T6, sotto). Con argomenti errati o in più tutti rispondono
@@ -61,6 +62,13 @@ Sulla board: `tools/hil/t5_check.py` (automatico) e `tools/hil/t5_manual.py` (LE
 | `i2c freq <hz>` | `freq=<hz>`, `OK` | solo 100000 e 400000; altro → `ERR 2` |
 
 Dettagli, API e risultati: [bus I2C](i2c.md). Sulla board: `tools/hil/t6_check.py`.
+
+## Comandi di T2 (spec 001)
+
+Il comando `scd` (stop, serial, variant, selftest, start, ready, read, watch, get/set, pressure, powerdown, wakeup,
+reinit, persist, frc, factory-reset, stats, state) con i codici d'errore 11–15 e il formato multi-coppia di `watch`
+(una riga può contenere più `chiave=valore` separate da spazi, solo per `watch`) è in
+[comandi scd](cli-comandi-scd.md). Lo stack del task CLI è ora 6144 byte.
 
 ## Architettura
 

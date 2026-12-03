@@ -178,3 +178,11 @@ rossi (14 nuovi falliti), poi 45/45; build del bring-up senza warning nei nostri
 reali non ancora provati sulla board (T2). Pagine: [libreria scd41](scd41/libreria-scd41.md),
 [esiti spec 001](tests/001-bring-up-scd41.md), [test unitari](firmware/test-unitari.md),
 [struttura del progetto](firmware/struttura-progetto.md).
+
+## [2026-12-03] test | Spec 001 T2: comandi scd
+T2 PASS. Comando `scd` (tutti i sottocomandi del design più `scd state`), init pigro della libreria, errori
+11–15 (`14` = non ammesso nello stato, `15` = non supportato), `persist`/`factory-reset` solo con `--confirm`,
+`persist` bloccato dopo il primo uso; stack del task CLI 4096 → 6144. Test sul PC 57/57;
+`tools/hil/t2_check.py` sulla board 24/24: seriale `0x98ab79073bde`, variante `0x1441`, 0 NACK/timeout/CRC, prima
+lettura scartata. Pagine: [comandi scd](firmware/cli-comandi-scd.md), [CLI](firmware/cli-protocollo.md),
+[esiti spec 001](tests/001-bring-up-scd41.md).

@@ -46,6 +46,7 @@ firmware/test_host/
   main/test_board.c     parsing di `led`, MAC, nomi di `reset_reason` (T5)
   main/test_i2c.c       logica pura del bus I2C (spec 000 T6)
   main/test_scd41.c     libreria scd41 e logica pura (spec 001 T1)
+  main/test_scd41_cli.c parsing, errori e formati dei comandi `scd` (spec 001 T2)
   main/fake_hal.c/.h    HAL finto dell'SCD41: registra scritture, letture e attese, risponde con dati in coda
 ```
 

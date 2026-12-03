@@ -11,6 +11,7 @@ void run_cli_tests(void);
 void run_board_tests(void);
 void run_i2c_tests(void);
 void run_scd41_tests(void);
+void run_scd41_cli_tests(void);
 
 void app_main(void)
 {
@@ -19,6 +20,7 @@ void app_main(void)
     run_board_tests();
     run_i2c_tests();
     run_scd41_tests();
+    run_scd41_cli_tests();
     int failures = UNITY_END();
     fflush(stdout);
     exit(failures == 0 ? 0 : 1);

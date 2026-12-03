@@ -63,7 +63,7 @@ completa dell'API va in `kb/scd41/libreria-scd41.md`.
 | `scd factory-reset --confirm` | perform_factory_reset (+1200 ms) | — |
 | `scd stats` / `scd stats reset` | — | `transactions`, `nack`, `timeout`, `crc_errors` |
 
-Errori del sensore: `ERR 11 <messaggio>` (NACK/timeout), `ERR 12 crc`, `ERR 13 <codice del driver>`.
+Errori del sensore: `ERR 11 <msg>` (NACK/timeout: `nack`, `timeout`), `ERR 12 crc`, `ERR 13 <msg>` (altri errori, es. `frc_failed`, `bus_error`), `ERR 14 <msg>` (comando non ammesso nello stato: `not_idle`, `not_measuring`, `persist_locked`), `ERR 15 not_supported` (ASC target con NACK). Argomenti errati o `--confirm` mancante: `ERR 2`. Aggiunto `scd state` (`state=idle|periodic|low_power|power_down`); `watch` stampa più coppie `chiave=valore` per riga. Dettagli: [comandi scd](../../kb/firmware/cli-comandi-scd.md).
 
 ## Fasi del test (`hil_001.py`)
 

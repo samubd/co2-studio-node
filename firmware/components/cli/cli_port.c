@@ -62,7 +62,7 @@ esp_err_t cli_start(void)
     }
     ESP_LOGI(TAG, "lettura stdin %s", blocking ? "bloccante" : "in polling (10 ms)");
 
-    if (xTaskCreate(cli_task, "cli", 4096, NULL, 5, NULL) != pdPASS) {
+    if (xTaskCreate(cli_task, "cli", 6144, NULL, 5, NULL) != pdPASS) {
         return ESP_ERR_NO_MEM;
     }
     return ESP_OK;
