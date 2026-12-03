@@ -1,14 +1,16 @@
 ---
 titolo: Firmware — Home Assistant MQTT Auto-Discovery
 tag: [firmware, mqtt, home-assistant]
-fonti: [raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §4.4]
+fonti: [raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §4.4, decisions/0003-configurazione-v1-senza-web-ui.md]
 aggiornato: 2026-12-03
 stato: bozza
 ---
 
 # Firmware — Home Assistant MQTT Auto-Discovery
 
-Funzione **opzionale**, attivabile dalla sezione MQTT della [Web UI](web-ui.md) (flag *Auto-Discovery*).
+Funzione **opzionale**. Il flag *Auto-Discovery* è la chiave `ha_discovery` di `<base_topic>/set`
+([MQTT configurazione](mqtt-configurazione.md)) e si può impostare anche nel
+[provisioning USB](provisioning-usb.md) ([ADR-0003](../decisions/0003-configurazione-v1-senza-web-ui.md)).
 
 - Pubblicazione su `homeassistant/sensor/<device_id>/.../config`, con flag retained.
 - Riguarda i soli 3 sensori nativi: CO₂, temperatura, umidità.
@@ -19,4 +21,5 @@ La telemetria a cui i sensori si riferiscono è descritta in [MQTT telemetria](m
 ## Vedi anche
 
 - [MQTT telemetria](mqtt-telemetria.md)
-- [Web UI](web-ui.md)
+- [MQTT configurazione](mqtt-configurazione.md)
+- [Provisioning via USB](provisioning-usb.md)

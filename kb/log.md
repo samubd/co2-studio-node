@@ -62,3 +62,9 @@ specifica vigente. Pagine create: [provisioning USB](firmware/provisioning-usb.m
 [principi architetturali](firmware/principi-architetturali.md), [resilienza](firmware/resilienza.md),
 [domande aperte](domande-aperte.md) (chiuse Q-02, Q-05, Q-07, Q-10; riformulata Q-06; aperta Q-13),
 [index.md](index.md).
+
+## [2026-12-03] ingest | Ultimi riferimenti alla Web UI allineati all'ADR-0003
+Flag di telemetria e discovery ora sono chiavi di `<base_topic>/set`; FRC in v1 via `cmd/frc` o CLI USB;
+`cmd/reboot` con payload vuoto. Pagine toccate: [firmware/mqtt-telemetria.md](firmware/mqtt-telemetria.md),
+[firmware/home-assistant-discovery.md](firmware/home-assistant-discovery.md),
+[firmware/mqtt-comandi.md](firmware/mqtt-comandi.md), [scd41/forced-recalibration.md](scd41/forced-recalibration.md).

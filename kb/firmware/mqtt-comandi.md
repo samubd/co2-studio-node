@@ -17,7 +17,7 @@ i topic `cmd/*` sono azioni una tantum.
 | :--- | :--- | :--- | :--- |
 | `<base_topic>/cmd/ambient_pressure` | valore numerico in hPa (es. `1018`) | compensazione barometrica dinamica | specifica §4.4 |
 | `<base_topic>/cmd/frc` | JSON `{"target_ppm": 420}` | avvia la routine FRC da remoto | specifica §4.4 |
-| `<base_topic>/cmd/reboot` | non definito | riavvio | ADR-0003 |
+| `<base_topic>/cmd/reboot` | vuoto (qualsiasi payload viene ignorato) | riavvio | ADR-0003 |
 | `<base_topic>/cmd/ota` | JSON `{"url": "..."}` | aggiornamento firmware da URL | ADR-0003 |
 | `<base_topic>/cmd/sensor_factory_reset` | JSON `{"confirm": true}` | `perform_factory_reset` dell'SCD41 | ADR-0003 |
 
