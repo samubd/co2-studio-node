@@ -8,7 +8,7 @@ stato: bozza
 
 # ADR-0006 — Topic retained
 
-- **Stato della decisione:** accettata (utente, 2026-12-03). Chiude Q-14.
+- **Stato della decisione:** accettata (utente, 2026-12-03). Chiude Q-14, Q-15, Q-16, Q-17, Q-18.
 - **Modifica:** [ADR-0003](0003-configurazione-v1-senza-web-ui.md) §3, dove `<base_topic>/config` era indicato
   "retained, QoS 1".
 
@@ -34,6 +34,17 @@ stato: bozza
 Quando cambia `base_topic`, o con il factory reset NVS ([ADR-0005](0005-calibrazione-e-reset.md)), il nodo
 cancella i propri topic retained pubblicando un **payload vuoto con retain**, **prima** di lasciare il vecchio
 topic. Interessa `status` e i topic di discovery di Home Assistant.
+
+## Dettagli (Q-15…Q-18, accettati dall'utente il 2026-12-03)
+
+- **Q-15, payload di `cmd/get_config`:** ignorato (anche vuoto), come `cmd/reboot`.
+- **Q-16, cambio di `base_topic` e LWT:** il LWT è registrato alla connessione sul vecchio `status`, quindi
+  il cambio avviene solo via USB e richiede un riavvio. Prima del riavvio, se connesso, il nodo cancella i
+  propri retained sul vecchio topic (payload vuoto con retain) e chiude la connessione in modo pulito, così
+  il broker non pubblica il LWT. Alla nuova connessione registra il LWT sul nuovo `status`.
+- **Q-17, `ha_discovery` portato a `false` via `set`:** il nodo cancella i propri topic di discovery
+  (payload vuoto con retain), così Home Assistant rimuove le entità.
+- **Q-18, QoS della discovery HA:** QoS 1 con retain, come `status`.
 
 ## Conseguenze
 

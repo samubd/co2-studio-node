@@ -29,7 +29,9 @@ Per [ADR-0006](../decisions/0006-topic-retained.md) restano retained solo `statu
 segnalare online/offline) e il [discovery di Home Assistant](home-assistant-discovery.md); `<base_topic>/config`
 non è retained ([MQTT configurazione](mqtt-configurazione.md)). Al cambio di `base_topic` o al factory reset
 NVS il nodo cancella `status` e i topic di discovery pubblicando un payload vuoto con retain, prima di
-lasciare il vecchio topic.
+lasciare il vecchio topic. Il cambio di `base_topic` avviene solo via USB e richiede un riavvio: prima il
+nodo cancella i retained e si disconnette in modo pulito (il LWT non scatta), poi alla nuova connessione
+registra il LWT sul nuovo `status` ([ADR-0006](../decisions/0006-topic-retained.md), Q-16).
 
 ## Media nel periodo
 

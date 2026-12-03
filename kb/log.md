@@ -120,3 +120,12 @@ regolatore. Conseguenze: VCC solo a 3V3 (niente VBUS), niente pull-up esterne a 
 (verifica in T6). Pagine toccate: [cablaggio](hardware/cablaggio-scd41.md),
 [alimentazione](hardware/alimentazione.md), [interfaccia I2C](scd41/interfaccia-i2c.md), design della spec 000.
 Aggiunte Q-15…Q-18 (dettagli MQTT lasciati aperti da ADR-0006) in [domande aperte](domande-aperte.md).
+
+## [2026-12-03] decisione | Q-15…Q-18 chiuse; variante SCD41 confermata
+Accettate dall'utente le proposte di Q-15…Q-18, aggiunte come "Dettagli" in
+[ADR-0006](decisions/0006-topic-retained.md): payload di `cmd/get_config` ignorato; cambio di `base_topic`
+solo via USB con riavvio e disconnessione pulita (il LWT non scatta); `ha_discovery=false` cancella la
+discovery; discovery QoS 1 + retain. Variante del modulo: SCD41, PCB blu (da verificare da firmware nella
+spec 001). Pagine toccate: [domande aperte](domande-aperte.md), [MQTT comandi](firmware/mqtt-comandi.md),
+[MQTT telemetria](firmware/mqtt-telemetria.md), [HA discovery](firmware/home-assistant-discovery.md),
+[modulo SCD41 TENSTAR](hardware/modulo-scd41-tenstar.md).

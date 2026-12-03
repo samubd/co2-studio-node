@@ -8,7 +8,8 @@ stato: bozza
 
 # Modulo SCD41 TENSTAR ROBOT
 
-Modulo indicato dall'utente come quello in uso. I dati sotto vengono dalle **foto della pagina prodotto**
+Modulo indicato dall'utente come quello in uso, variante SCD41 (PCB blu, confermata dall'utente il
+2026-12-03). I dati sotto vengono dalle **foto della pagina prodotto**
 AliExpress (viste il 2026-12-03), non da misure sul pezzo fisico. Le deduzioni sono marcate come tali.
 Stato `bozza` perché la pagina mescola fatti da foto e deduzioni.
 
@@ -50,8 +51,8 @@ Stato `bozza` perché la pagina mescola fatti da foto e deduzioni.
 4. **Il picco di 205 mA del sensore pesa direttamente sul 3V3 della board** (ME6211), perché il modulo
    non ha regolatore. Budget in [alimentazione](alimentazione.md). C1 ha valore ignoto: resta valido il
    consiglio di aggiungere 100 µF fra VCC e GND del modulo se i test mostrano errori.
-5. **Variante da confermare:** l'utente ha l'SCD41 (PCB blu)? Lo verificherà la spec 001 con
-   `get_sensor_variant`.
+5. **Variante in uso: SCD41, PCB blu**, confermata dall'utente il 2026-12-03. Resta la verifica firmware
+   con `get_sensor_variant` nella spec 001.
 
 ## Fonti
 
