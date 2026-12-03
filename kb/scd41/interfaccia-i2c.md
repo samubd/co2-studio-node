@@ -20,6 +20,11 @@ Tab. 9, p.8). Livelli logici: VIH min 0,65 · VDD, VIL max 0,3 · VDD, massimo s
 ([DS] p.4); per le implicazioni vedi [cablaggio](../hardware/cablaggio-scd41.md). I codici comando non
 hanno CRC, i dati scritti sì ([CRC-8](crc8.md)).
 
+**Pull-up del modulo in uso.** Il breakout TENSTAR ha pull-up da 10 kΩ (da foto). A 100 kHz il tempo di
+salita è rispettato fino a ≈ 118 pF di capacità di bus; a 400 kHz serve ≲ 35 pF (stima di calcolo), quindi
+potrebbero servire pull-up esterne più forti. Dettagli in
+[modulo SCD41 TENSTAR](../hardware/modulo-scd41-tenstar.md) e [cablaggio](../hardware/cablaggio-scd41.md).
+
 Fonte: [DS] https://cdn.sparkfun.com/assets/9/7/5/7/0/Sensirion_SCD4x_Datasheet.pdf
 
 ## Vedi anche

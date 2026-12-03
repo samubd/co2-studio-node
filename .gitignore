@@ -58,3 +58,6 @@ firmware/**/sdkconfig
 
 # --- Obsidian (configurazione personale di chi legge la KB) ---
 .obsidian/
+
+# Artefatti del browser Playwright (MCP)
+.playwright-mcp/

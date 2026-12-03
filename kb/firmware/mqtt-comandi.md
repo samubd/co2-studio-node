@@ -1,7 +1,7 @@
 ---
 titolo: Firmware — MQTT, comandi remoti
 tag: [firmware, mqtt, comandi]
-fonti: [raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §4.4, decisions/0003-configurazione-v1-senza-web-ui.md]
+fonti: [raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §4.4, decisions/0003-configurazione-v1-senza-web-ui.md, decisions/0006-topic-retained.md]
 aggiornato: 2026-12-03
 stato: bozza
 ---
@@ -20,6 +20,7 @@ i topic `cmd/*` sono azioni una tantum.
 | `<base_topic>/cmd/reboot` | vuoto (qualsiasi payload viene ignorato) | riavvio | ADR-0003 |
 | `<base_topic>/cmd/ota` | JSON `{"url": "..."}` | aggiornamento firmware da URL | ADR-0003 |
 | `<base_topic>/cmd/sensor_factory_reset` | JSON `{"confirm": true}` | `perform_factory_reset` dell'SCD41 | ADR-0003 |
+| `<base_topic>/cmd/get_config` | non definito (da fissare nella spec di produzione) | il nodo pubblica la configurazione corrente su `<base_topic>/config`, senza segreti e senza retain | ADR-0006 |
 
 - La pressione ambiente si applica anche durante le misure periodiche e sovrascrive l'altitudine:
   [compensazione](../scd41/compensazione-temperatura-e-pressione.md).
@@ -30,7 +31,8 @@ i topic `cmd/*` sono azioni una tantum.
 
 ## Fonti
 
-- Specifica §4.4 e [ADR-0003](../decisions/0003-configurazione-v1-senza-web-ui.md), sezione 3.
+- Specifica §4.4, [ADR-0003](../decisions/0003-configurazione-v1-senza-web-ui.md) sezione 3 e
+  [ADR-0006](../decisions/0006-topic-retained.md) (`cmd/get_config`).
 
 ## Vedi anche
 

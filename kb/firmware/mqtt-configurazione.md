@@ -1,7 +1,7 @@
 ---
 titolo: Firmware — configurazione dei parametri via MQTT
 tag: [firmware, mqtt, configurazione]
-fonti: [decisions/0003-configurazione-v1-senza-web-ui.md, decisions/0004-telemetria-media-qos0.md, decisions/0005-calibrazione-e-reset.md]
+fonti: [decisions/0003-configurazione-v1-senza-web-ui.md, decisions/0004-telemetria-media-qos0.md, decisions/0005-calibrazione-e-reset.md, decisions/0006-topic-retained.md]
 aggiornato: 2026-12-03
 stato: bozza
 ---
@@ -17,7 +17,7 @@ non dalla Web UI.
 | :--- | :--- | :--- |
 | `<base_topic>/set` | in ingresso | JSON con una o più chiavi, es. `{"measure_mode": "low_power", "temp_offset_c": 2.5}` |
 | `<base_topic>/set/result` | in uscita, QoS 1 | `{"ok": true}` oppure `{"ok": false, "error": "<motivo>"}` |
-| `<base_topic>/config` | in uscita, QoS 1 (retained: da decidere, Q-14) | configurazione corrente **senza segreti**, pubblicata all'avvio e dopo ogni `set` riuscito |
+| `<base_topic>/config` | in uscita, QoS 1, **senza retain** | configurazione corrente **senza segreti**, pubblicata all'avvio, dopo ogni `set` riuscito e su richiesta con `cmd/get_config` |
 
 **Applicazione tutto-o-niente:** se una chiave non è valida non si applica nulla.
 
@@ -42,7 +42,13 @@ telemetria non ha retain. Altri range e default definitivi: nella spec del firmw
 [ADR-0005](../decisions/0005-calibrazione-e-reset.md)). I periodi ASC (44 h / 156 h) **non** sono esposti
 via MQTT: si cambiano solo dalla CLI USB.
 
-Se `<base_topic>/config` debba essere retained o no: vedi Q-14 in [domande aperte](../domande-aperte.md).
+## Retain di `config` e `cmd/get_config`
+
+Secondo l'[ADR-0006](../decisions/0006-topic-retained.md) `<base_topic>/config` **non è retained**. Chi
+vuole la configurazione corrente invia un messaggio a `<base_topic>/cmd/get_config`
+([MQTT comandi](mqtt-comandi.md)): il nodo risponde pubblicando su `<base_topic>/config`, senza segreti e
+senza retain. Al cambio di `base_topic` e al factory reset NVS il nodo cancella i propri topic retained
+(`status`, discovery HA) prima di lasciare il vecchio topic.
 
 ## Identificativi di default
 

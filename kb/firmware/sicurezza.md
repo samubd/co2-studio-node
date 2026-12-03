@@ -1,7 +1,7 @@
 ---
 titolo: Firmware — sicurezza
 tag: [firmware, sicurezza, ota, nvs]
-fonti: [raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §4.5, raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §4.6, decisions/0003-configurazione-v1-senza-web-ui.md, decisions/0005-calibrazione-e-reset.md]
+fonti: [raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §4.5, raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §4.6, decisions/0003-configurazione-v1-senza-web-ui.md, decisions/0005-calibrazione-e-reset.md, decisions/0006-topic-retained.md]
 aggiornato: 2026-12-03
 stato: bozza
 ---
@@ -41,7 +41,7 @@ Solo con il pulsante o via USB (`config reset --confirm`); non via MQTT
 | :--- | :--- |
 | < 5 s | ignorata in v1 |
 | ≥ 5 s | il LED lampeggia veloce: "rilascia per resettare" |
-| rilascio fra 5 e 15 s | cancella il namespace di configurazione in NVS (Wi-Fi, MQTT, parametri del sensore); se connesso, cancella i propri topic retained; riavvio in `UNPROVISIONED` |
+| rilascio fra 5 e 15 s | cancella il namespace di configurazione in NVS (Wi-Fi, MQTT, parametri del sensore); se connesso, cancella i propri topic retained ([ADR-0006](../decisions/0006-topic-retained.md): `status` e discovery HA); riavvio in `UNPROVISIONED` |
 | > 15 s | annullato (pressione accidentale), il LED torna normale |
 
 Non si cancellano: EEPROM del sensore, firmware, core dump. Tenendo premuto BOOT mentre si collega la USB

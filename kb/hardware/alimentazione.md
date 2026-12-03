@@ -53,6 +53,10 @@ REQ-001-03.
 
 Il sensore si alimenta dal **3V3 della board** (alimentazione standard).
 
+> **Modulo in uso:** il breakout TENSTAR non ha regolatore (da foto), quindi non si può alimentare da
+> VBUS e il picco di 205 mA del sensore ricade interamente sul 3V3 della board (ME6211). Vedi
+> [modulo SCD41 TENSTAR](modulo-scd41-tenstar.md).
+
 **Verifica indiretta.** Non c'è un oscilloscopio, quindi REQ-001-03 si verifica così:
 
 1. 30 min di misura periodica a 5 s con 0 errori I2C/CRC e 0 reset della MCU per brown-out;

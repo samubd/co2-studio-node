@@ -7,7 +7,7 @@
 
 | ID | Decisione | Motivo |
 | :--- | :--- | :--- |
-| D1 | **Libreria nostra `scd41`** (componente IDF `firmware/components/scd41/`) con API completa e documentata, single shot escluso dalla v1. Usa al suo interno il driver di basso livello **`embedded-i2c-scd4x` v1.2.0** di Sensirion (BSD-3-Clause, copiato con LICENSE e file `VERSION`) per protocollo e CRC-8. | La libreria aggiunge ciò che il driver non fa: stato del sensore, scarto della prima lettura, sequenza FRC, attese, statistiche, errori `esp_err_t`. Il protocollo resta quello verificato da Sensirion. |
+| D1 | **Libreria nostra `scd41`** (componente IDF `firmware/components/scd41/`) con API completa e documentata, single shot escluso dalla v1. Base sul driver ufficiale confermata dall'utente (2026-12-03). Usa al suo interno il driver di basso livello **`embedded-i2c-scd4x` v1.2.0** di Sensirion (BSD-3-Clause, copiato con LICENSE e file `VERSION`) per protocollo e CRC-8. | La libreria aggiunge ciò che il driver non fa: stato del sensore, scarto della prima lettura, sequenza FRC, attese, statistiche, errori `esp_err_t`. Il protocollo resta quello verificato da Sensirion. |
 | D2 | HAL nostro `sensirion_i2c_hal.c` sul driver `driver/i2c_master.h`, appoggiato al componente `i2c_bus` della spec 000. **Conta** transazioni, NACK, timeout ed errori CRC. | Le statistiche servono a REQ-001-02 e REQ-001-03. |
 
 ## API della libreria `scd41` (bozza)

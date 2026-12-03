@@ -17,6 +17,7 @@ rappresentano la specifica vigente.
 - [Pinout](hardware/pinout.md): pin Arduino, pin da evitare, assegnazione proposta per il progetto.
 - [Alimentazione](hardware/alimentazione.md): percorso USB → ME6211C33 → 3V3, rischio di picco e mitigazioni.
 - [Cablaggio SCD41](hardware/cablaggio-scd41.md): I2C a 100 kHz, pull-up, condensatori, collegamenti.
+- [Modulo SCD41 TENSTAR ROBOT](hardware/modulo-scd41-tenstar.md): breakout in uso (AliExpress): header GND/VCC/SCL/SDA, pull-up 10 kΩ, nessun regolatore (da foto), VCC solo a 3V3, tempo di salita I2C.
 - [Meccanica e posizionamento](hardware/meccanica-e-posizionamento.md): disaccoppiamento termico e posizione del sensore.
 - [USB e download mode](hardware/usb-e-download-mode.md): USB nativa, VID:PID, procedura di download manuale.
 
@@ -68,6 +69,7 @@ rappresentano la specifica vigente.
 - [ADR-0003 — Configurazione v1 senza Web UI](decisions/0003-configurazione-v1-senza-web-ui.md): provisioning via USB da file TOML, parametri via MQTT set, niente AP né Web UI in v1.
 - [ADR-0004 — Telemetria media QoS 0](decisions/0004-telemetria-media-qos0.md): telemetria: media ogni 5 min, QoS 0 senza retain; v1 solo periodic/low power.
 - [ADR-0005 — Calibrazione e reset](decisions/0005-calibrazione-e-reset.md): ASC attiva con i default, target 420 ppm e persistenza FRC condizionati al bring-up, reset della configurazione dal pulsante BOOT.
+- [ADR-0006 — Topic retained](decisions/0006-topic-retained.md): retained solo `status` (LWT) e discovery HA; telemetria e `config` senza retain, nuovo `cmd/get_config`; pulizia dei retained al cambio di `base_topic` e al reset.
 
 ## Test
 

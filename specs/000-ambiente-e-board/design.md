@@ -49,7 +49,9 @@ Il firmware di produzione sarà un altro progetto IDF (`firmware/app/`) che rius
 | Pulsante | 0 | pulsante BOOT on-board, attivo basso, pull-up esterno 10 kΩ |
 
 Bus I2C a 100 kHz di default; 400 kHz impostabile da CLI. Pull-up interne attive solo come riserva: quelle vere
-sono sul modulo del sensore o esterne da 4.7 kΩ.
+sono sul modulo del sensore (modulo TENSTAR: 10 kΩ, vedi [cablaggio](../../kb/hardware/cablaggio-scd41.md)) o esterne
+da 4.7 kΩ. Con 10 kΩ il tempo di salita a 400 kHz è al limite: in T6 un errore a 400 kHz si registra e si valuta
+(pull-up esterne più forti), non blocca la spec, perché il default resta 100 kHz.
 
 ## Protocollo della CLI
 
@@ -88,7 +90,7 @@ I log di IDF (`ESP_LOGx`) escono sulla stessa console: un hook (`esp_log_set_vpr
 | Rischio | Mitigazione |
 | :--- | :--- |
 | Dopo il flash la S2 resta in download mode e serve premere RST | Verificato in T3: con `--after hard-reset` l'app riparte da sola; il PID 0002 è lo stesso per ROM e app, quindi lo stato si verifica con `ping`. Vedi [USB e download mode](../../kb/hardware/usb-e-download-mode.md). |
-| La console smette di rispondere dopo che il PC chiude la porta (EOF "appiccicoso" su stdin, trovato in T3) | La CLI gestisce EOF e riconnessione dell'host; T4 e lo script HIL verificano più cicli di chiusura e riapertura della porta. |
+| La console "muta" dopo la riapertura della porta: un host che alza e poi abbassa RTS riavvia la board in download mode (trovato in T3, [troubleshooting](../../kb/troubleshooting/console-muta-riavvio-da-rts.md)) | Gli script aprono la porta solo con `tools/hil/serial_console.py` (DTR=1/RTS=0 prima di `open()`); T4 e lo script HIL verificano più cicli di chiusura e riapertura. |
 | La porta COM cambia o sparisce al reset | Lo script cerca la porta per VID:PID e riprova la connessione. |
 | WSL ha 3.8 GB di RAM: una build con 20 job paralleli può esaurirla | Limitare i job di ninja nel wrapper; se non basta, l'utente può alzare la memoria in `.wslconfig`. |
 | Build lenta perché i sorgenti stanno su `D:\` (accesso da WSL tramite `/mnt/d`) | Cartella di build nel filesystem Linux (`idf.py -B ~/build/<progetto>`); `tools/flash.ps1` legge i binari da lì. Si misura in T1/T2. |

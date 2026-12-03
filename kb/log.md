@@ -103,3 +103,20 @@ seconda apertura": causa lato host (RTS alto → riavvio in download mode), rego
 `open()` in `tools/hil/serial_console.py`, test `tools/hil/reopen_test.py` 5/5
 ([troubleshooting](troubleshooting/console-muta-riavvio-da-rts.md)). REQ-000-04 esteso alle riaperture
 della porta. Esiti: [test spec 000](tests/000-ambiente-e-board.md).
+
+## [2026-12-03] decisione | ADR-0006 topic retained; driver Sensirion confermato
+Accettata dall'utente la proposta di Q-14 ([ADR-0006](decisions/0006-topic-retained.md)): retained solo
+`status` (LWT) e discovery HA; `config` senza retain con `cmd/get_config`; pulizia dei retained al cambio di
+`base_topic` e al reset. Pagine toccate: [domande aperte](domande-aperte.md),
+[MQTT configurazione](firmware/mqtt-configurazione.md), [MQTT telemetria](firmware/mqtt-telemetria.md),
+[MQTT comandi](firmware/mqtt-comandi.md), [HA discovery](firmware/home-assistant-discovery.md),
+[sicurezza](firmware/sicurezza.md), [ADR-0003](decisions/0003-configurazione-v1-senza-web-ui.md).
+Confermata dall'utente la libreria `scd41` sopra il driver ufficiale `embedded-i2c-scd4x` (spec 001, D1).
+
+## [2026-12-03] ingest | Modulo SCD41 TENSTAR ROBOT; Q-15…Q-18
+Identificato il modulo in uso dalle foto della pagina prodotto
+([modulo SCD41 TENSTAR](hardware/modulo-scd41-tenstar.md)): header GND/VCC/SCL/SDA, pull-up 10 kΩ, nessun
+regolatore. Conseguenze: VCC solo a 3V3 (niente VBUS), niente pull-up esterne a 100 kHz, 400 kHz al limite
+(verifica in T6). Pagine toccate: [cablaggio](hardware/cablaggio-scd41.md),
+[alimentazione](hardware/alimentazione.md), [interfaccia I2C](scd41/interfaccia-i2c.md), design della spec 000.
+Aggiunte Q-15…Q-18 (dettagli MQTT lasciati aperti da ADR-0006) in [domande aperte](domande-aperte.md).

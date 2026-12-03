@@ -1,7 +1,7 @@
 ---
 titolo: Firmware — MQTT, telemetria e stato
 tag: [firmware, mqtt, telemetria]
-fonti: [raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §4.4, decisions/0003-configurazione-v1-senza-web-ui.md, decisions/0004-telemetria-media-qos0.md]
+fonti: [raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §4.4, decisions/0003-configurazione-v1-senza-web-ui.md, decisions/0004-telemetria-media-qos0.md, decisions/0006-topic-retained.md]
 aggiornato: 2026-12-03
 stato: bozza
 ---
@@ -23,8 +23,13 @@ default è `co2/<device_id>` e si imposta via USB ([provisioning](provisioning-u
 
 QoS 0 e nessun retain ([ADR-0004](../decisions/0004-telemetria-media-qos0.md)): siamo in LAN e i messaggi
 retained appesantiscono il broker e restano "orfani" quando il nodo cambia topic. La chiave
-`retain_telemetry` e il flag della specifica sono **eliminati**. Gli altri topic retained: Q-14 in
-[domande aperte](../domande-aperte.md).
+`retain_telemetry` e il flag della specifica sono **eliminati**.
+
+Per [ADR-0006](../decisions/0006-topic-retained.md) restano retained solo `status` (serve all'LWT per
+segnalare online/offline) e il [discovery di Home Assistant](home-assistant-discovery.md); `<base_topic>/config`
+non è retained ([MQTT configurazione](mqtt-configurazione.md)). Al cambio di `base_topic` o al factory reset
+NVS il nodo cancella `status` e i topic di discovery pubblicando un payload vuoto con retain, prima di
+lasciare il vecchio topic.
 
 ## Media nel periodo
 
