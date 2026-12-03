@@ -246,3 +246,12 @@ muta è la console USB dopo i riavvii senza host); nessun rimedio nel firmware h
 inutilizzabile fino a un nuovo collegamento. Pagine: [Wi-Fi](firmware/wifi-e-provisioning.md),
 [LED e pulsante](firmware/led-e-pulsante.md), [macchina a stati](firmware/macchina-a-stati.md),
 [resilienza](firmware/resilienza.md), [esiti](tests/002-nodo-base.md).
+
+## [2026-12-03] test | Spec 002 T6: fase A sulla board, 11/12 PASS, FRC fuori soglia
+Fase A di `hil_002.py` sul firmware di T4: provisioning, stati, mDNS, media, modifica a caldo, recupero I2C, `wifi_drop`,
+backoff, watchdog (30 s, `task_wdt`), log e **3 min a porta chiusa** (nessun riavvio) PASS. REQ-002-09: `sensor frc` ha
+restituito 247 ppm (> 50) perché il riferimento era invecchiato durante l'attesa di D5 (non è un difetto del firmware);
+FRC non ripetuta, da rifare con aria stabile. Script: recupero della console, passo "porta chiusa", `--steps`, controllo
+del watchdog senza la sparizione della porta (la porta USB non sparisce al riavvio), IP mascherati; `provision.py` maschera
+SSID, host MQTT e rete. Pagine: [report](tests/002-hil-report-2026-12-03.md), [test HIL 002](firmware/test-hil-002.md),
+[esiti](tests/002-nodo-base.md).

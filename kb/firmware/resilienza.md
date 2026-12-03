@@ -51,6 +51,8 @@ watchdog funziona anche se nessuno legge la console. Il problema vero è la cons
 - **Ipotesi non verificate:** stato del driver ROM CDC dopo il riavvio con persistenza USB senza che l'host stia
   leggendo; dati di toggle dell'endpoint IN. Il sorgente è `components/esp_usb_cdc_rom_console/usb_console.c` di IDF.
 
+**Verifica in T6** ([report](../tests/002-hil-report-2026-12-03.md)): nella fase A di `hil_002.py` nessun riavvio ha reso muta la console (riavvii con la porta chiusa dopo 1,5 s dall'`OK`; `debug wdt` con la porta aperta: riavvio dopo 30 s, console viva), 0 recuperi serviti. Provocata apposta (`reboot`, porta chiusa dopo 0,1 s) la console è muta e `recover_console` di `hil_002.py` la recupera al primo tentativo. La porta USB non sparisce durante i riavvii (persistenza USB): il riavvio si riconosce da `uptime_s`.
+
 **Regole per gli script (valgono finché la causa non è chiarita):** se `ping` non risponde dopo un riavvio, inviare
 `reboot` alla cieca, tenere la porta aperta 3 s, riaprire; ricordare che la perdita della console non significa che la
 board sia ferma (verificare con `ping` dell'IP e con `boot prev_reset_reason=` nel log). Il firmware in produzione

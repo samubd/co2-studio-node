@@ -66,7 +66,7 @@ python -P tools/provision.py [--config PATH] [--port COMx] [--dry-run] [--no-sav
 | :--- | :--- |
 | `--config PATH` | file TOML (default `config.toml` nella radice) |
 | `--port COMx` | porta seriale (default: rilevamento automatico, VID 303A) |
-| `--dry-run` | stampa i comandi con i segreti mascherati; non apre la porta |
+| `--dry-run` | stampa i comandi con i valori riservati mascherati (anche in esadecimale); non apre la porta |
 | `--no-save` | non esegue `config save` (le modifiche restano in RAM) |
 
 Exit code: 0 ok, 1 errore della board o della porta, 2 errore del file o degli argomenti.
@@ -82,14 +82,19 @@ Exit code: 0 ok, 1 errore della board o della porta, 2 errore del file o degli a
    `changed=sensor,network` oppure `changed=none`).
 5. **Riavvio di rete:** se `changed` contiene `network` (chiavi `wifi.*`, `net.*`, `mqtt.*`), la board si
    riavvia subito dopo l'OK. Lo script chiude la porta, attende che sparisca (se non sparisce entro 3 s
-   considera che non si sia riavviata), attende che ricompaia (max 20 s) e riapre con `ping`.
-6. `config get`: stampa le righe `chiave=valore` con le password come `***`.
+   considera che non si sia riavviata), attende che ricompaia (max 20 s) e riapre con `ping`. Prima di chiudere
+   la porta attende 1,5 s dall'`OK` (chiudere prima ammutolisce la console: [resilienza](resilienza.md)). La porta USB
+   di solito non sparisce al riavvio.
+6. `config get`: stampa le righe `chiave=valore` con i valori riservati come `***`, mascherati **per chiave**.
 
 ## Regole
 
 - Le credenziali Wi-Fi e MQTT si modificano **solo da qui** (USB), non via MQTT.
-- Lo script **non stampa mai i segreti** (`wifi.password`, `mqtt.password`): nei comandi appaiono come `***`,
-  anche in esadecimale, e nelle risposte della board vengono mascherati prima di essere stampati.
+- Lo script **non stampa mai i valori riservati**: `wifi.password`, `mqtt.password`, `wifi.ssid`, `mqtt.host`,
+  `mqtt.username`, `net.ip`, `net.gateway`, `net.dns`. Nei comandi (e nel dry-run) appaiono come `***`, anche in
+  esadecimale; nelle righe di `config get` il valore non vuoto di quelle chiavi diventa `***` (sostituzione per chiave,
+  non per sottostringa). I valori sono inviati alla board normalmente. Se la console resta muta dopo il riavvio lo
+  script fallisce: si recupera come in [resilienza](resilienza.md).
 - Senza credenziali la board resta in `UNPROVISIONED` ([macchina a stati](macchina-a-stati.md)): LED "da
   configurare", CLI attiva, nessun access point.
 - Le credenziali in NVS non sono cifrate in v1: vedi [sicurezza](sicurezza.md).

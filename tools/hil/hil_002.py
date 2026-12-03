@@ -17,7 +17,10 @@ RISERVATEZZA: config.toml (escluso da git) non e' letto da questo script: lo leg
 non si riporta l'output. SSID, password e host del broker non vengono stampati ne' scritti nel report.
 La password sbagliata del test del backoff e' una stringa casuale, non derivata da quella vera.
 
-Uso: python -P tools/hil/hil_002.py [--phases A,B] [--interactive] [--unplug-sensor] [--port COM58]
+RECUPERO: se la console e' muta dopo un riavvio senza host (ping senza risposta) si usa recover_console():
+reboot alla cieca con la porta aperta 3 s, chiusura, ~2 s, riapertura; ogni uso e' contato nel report.
+
+Uso: python -P tools/hil/hil_002.py [--phases A,B] [--steps NOMI] [--interactive] [--unplug-sensor] [--port COM58]
                                     [--config config.toml] [--report PATH | --no-report]
                                     [--soak-start | --soak-end] [--soak-file PATH]
 Exit code: 0 senza FAIL (MANUAL non conta), 1 con FAIL, 2 se la board non risponde o gli argomenti
@@ -59,6 +62,8 @@ FRC_MIN_WAIT_S = 180
 BACKOFF_WATCH_S = 55
 BACKOFF_EXPECT = (5, 10, 30)
 WDT_GONE_S = 45
+MDNS_TRIES = 3              # tentativi del ping mDNS
+CLOSED_S = 180              # durata del passo "porta chiusa"
 BACK_S = 30                  # attesa della ricomparsa della porta
 USER_TIMEOUT_S = 120         # attesa per ogni azione dell'utente (fase B)
 SHORT_WINDOW_S = 20          # finestra di osservazione per la pressione breve (nessun evento atteso)
@@ -90,10 +95,14 @@ class Phase:
         self.extra = []
 
 
+IP_RE = re.compile(r"(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?![\d.])")
+RECOVERIES = {"n": 0}   # quante volte e' servito il recupero della console
+
+
 def redact(text):
     for sct in SECRETS:
         text = text.replace(sct, "***")
-    return text
+    return IP_RE.sub("<ip>", text)   # repo pubblico: nessun indirizzo IPv4 in output e report
 
 
 def plog(msg):
@@ -215,12 +224,55 @@ def close(ctx):
     ctx["s"] = None
 
 
+def recover_console(ctx, port=None):
+    """Console USB muta dopo un riavvio senza host (kb/firmware/resilienza.md): apre la porta, invia `reboot`
+    alla cieca, la tiene aperta 3 s, la chiude, attende ~2 s, riapre e fa ping. True se la console risponde."""
+    RECOVERIES["n"] += 1
+    plog("  RECUPERO console #%d: reboot alla cieca con porta aperta 3 s" % RECOVERIES["n"])
+    p = port or ctx.get("port_arg") or sc.find_port()
+    if not p:
+        return False
+    s = open_retry(p, 5)
+    if not s:
+        return False
+    try:
+        s.write(b"reboot\n")
+        s.flush()
+        time.sleep(3.0)
+    except (serial.SerialException, OSError):
+        pass
+    finally:
+        try:
+            s.close()
+        except Exception:
+            pass
+    time.sleep(2.0)
+    end = time.time() + 25
+    while time.time() < end:
+        p = ctx.get("port_arg") or sc.find_port()
+        if p:
+            s = open_retry(p, 3)
+            if s:
+                if ping_ok(s, 4):
+                    ctx["s"], ctx["port"] = s, p
+                    plog("  console recuperata")
+                    return True
+                try:
+                    s.close()
+                except Exception:
+                    pass
+        time.sleep(1.0)
+    return False
+
+
 def ensure(ctx, timeout=BACK_S):
-    """Garantisce una porta aperta e con ping OK; la riapre se serve."""
+    """Garantisce una porta aperta e con ping OK; la riapre se serve. Se la porta c'e' ma `ping` non risponde
+    per due tentativi di fila (console muta) esegue il recupero della console."""
     s = ctx.get("s")
     if s is not None and s.is_open:
         return True
     end = time.time() + timeout
+    mute = 0
     while time.time() < end:
         p = ctx.get("port_arg") or sc.find_port()
         if p:
@@ -233,14 +285,19 @@ def ensure(ctx, timeout=BACK_S):
                     s.close()
                 except Exception:
                     pass
+                mute += 1
+                if mute >= 2:
+                    if recover_console(ctx, p):
+                        return True
+                    break
         time.sleep(0.5)
     ctx["s"] = None
     return False
 
 
 def reboot_wait(ctx, gone_s=6.0):
-    """Dopo l'OK di un comando che riavvia: ~1 s, chiude, attende sparizione e ricomparsa, riapre, ping."""
-    time.sleep(1.0)
+    """Dopo l'OK di un comando che riavvia: ~1,5 s, chiude, attende sparizione e ricomparsa, riapre, ping."""
+    time.sleep(1.5)
     close(ctx)
     t0 = time.time()
     while time.time() - t0 < gone_s and sc.find_port():
@@ -271,6 +328,14 @@ def run_provision(ctx):
     back = ensure(ctx, BACK_S)
     if not back:
         plog("  dopo provision.py la board non risponde")
+    elif rc != 0 and not ctx.get("_retry"):
+        # puo' aver salvato e riavviato con la console muta: dopo il recupero si ripete (idempotente, niente riavvio)
+        plog("  provision.py fallito: nuovo tentativo dopo il controllo della console")
+        ctx["_retry"] = True
+        try:
+            return run_provision(ctx)
+        finally:
+            ctx["_retry"] = False
     return rc, back
 
 
@@ -424,12 +489,17 @@ def a_mdns(ctx):
     if not host:
         chk(r, "hostname noto", False)
         return
-    try:
-        p = subprocess.run(["ping", "-n", "2", host + ".local"], capture_output=True, text=True, timeout=30)
-        ok = p.returncode == 0 and "TTL=" in p.stdout
-        det = "exit %d" % p.returncode
-    except Exception as e:
-        ok, det = False, repr(e)
+    ok, det = False, ""
+    for att in range(1, MDNS_TRIES + 1):   # il primo annuncio mDNS o un pacchetto perso possono far fallire il primo ping
+        try:
+            p = subprocess.run(["ping", "-n", "2", host + ".local"], capture_output=True, text=True, timeout=30)
+            ok = p.returncode == 0 and "TTL=" in p.stdout
+            det = "exit %d, tentativo %d/%d" % (p.returncode, att, MDNS_TRIES)
+        except Exception as e:
+            ok, det = False, repr(e)
+        if ok:
+            break
+        time.sleep(5)
     chk(r, "ping -n 2 %s.local" % host, ok, det)
     ev(r, "ping %s.local: %s" % (host, "risponde" if ok else "nessuna risposta"))
 
@@ -515,21 +585,27 @@ def a_recovery(ctx):
 
 
 def a_frc(ctx):
-    """Passo 7: FRC una sola volta, riferimento = media delle ultime 3 letture (REQ-09)."""
+    """Passo 7: FRC una sola volta (REQ-09). Prima si attende che la misura sia attiva da >= 3 min (altrimenti il
+    firmware attende per conto suo e il riferimento invecchia: nella prima esecuzione la CO2 cambio' di ~250 ppm in
+    3 min), poi il riferimento e' la media corrente (`telemetry` co2_ppm arrotondato) e la FRC parte subito."""
     r = "REQ-002-09"
-    vals, sd = [], {}
-    for i in range(3):
+    sd = {}
+    end = time.time() + FRC_MIN_WAIT_S + 60
+    while time.time() < end:
         sd = get_sensor(ctx)
-        v = num(sd, "co2_ppm")
-        if sd.get("state") != "ok" or v is None:
-            chk(r, "sensore ok prima della FRC", False, sd)
-            return
-        vals.append(v)
-        if i < 2:
-            time.sleep(5.5)
-    ref = int(clamp(round(sum(vals) / 3.0), 400, 2000))
+        if sd.get("state") == "ok" and (num(sd, "running_s") or 0) >= FRC_MIN_WAIT_S + 5:
+            break
+        time.sleep(5)
+    data, fin = tx(ctx, "telemetry")
+    tel = kv(data) if fin == "OK" else {}
+    avg = num(tel, "co2_ppm")
+    if sd.get("state") != "ok" or tel.get("valid") != "1" or avg is None:
+        chk(r, "sensore ok e media valida prima della FRC", False, (sd.get("state"), tel))
+        return
+    vals = [avg]
+    ref = int(clamp(round(avg), 400, 2000))
     run0 = num(sd, "running_s") or 0
-    plog("  FRC: letture %s, riferimento %d ppm, running_s=%s" % (vals, ref, run0))
+    plog("  FRC: media corrente %s, riferimento %d ppm, running_s=%s" % (vals, ref, run0))
     t0 = time.time()
     data, fin = tx(ctx, "sensor frc %d" % ref, FRC_TIMEOUT_S)
     dur = time.time() - t0
@@ -569,6 +645,41 @@ def a_wifi_drop(ctx):
         up1 = num(st, "uptime_s")
         chk(r, "nessun riavvio (uptime_s cresce)", up0 is not None and up1 is not None and up1 > up0, "%s -> %s" % (up0, up1))
     ev(r, "wifi_drop: wifi_connecting poi running, riconnessioni %s -> %s" % (rc0, (st or {}).get("wifi_reconnects")))
+
+
+def a_closed_port(ctx):
+    """Passo: porta chiusa 3 min (REQ-03/04): nessun riavvio, running, telemetria coerente (chiude il punto aperto di T4)."""
+    r = "REQ-002-03"
+    st0 = get_status(ctx)
+    ev0 = get_log(ctx)
+    boots0 = sum(1 for _, m in ev0 if m.startswith("boot reset_reason="))
+    up0, rc0 = num(st0, "uptime_s"), num(st0, "wifi_reconnects") or 0
+    chk(r, "prima: state=running", st0.get("state") == "running", st0.get("state"))
+    close(ctx)
+    t0 = time.time()
+    plog("  porta chiusa per %d s" % CLOSED_S)
+    time.sleep(CLOSED_S)
+    elapsed = time.time() - t0
+    ok = ensure(ctx, BACK_S)
+    chk(r, "riapertura dopo %d s di porta chiusa (ping)" % CLOSED_S, ok)
+    if not ok:
+        return
+    st = get_status(ctx)
+    chk(r, "dopo: state=running", st.get("state") == "running", st.get("state"))
+    up1 = num(st, "uptime_s")
+    grown = up0 is not None and up1 is not None and abs((up1 - up0) - elapsed) <= 20
+    chk(r, "uptime_s cresciuto di ~%d s (nessun riavvio)" % CLOSED_S, grown, "%s -> %s (trascorsi %.0f s)" % (up0, up1, elapsed))
+    ev1 = get_log(ctx)
+    boots1 = sum(1 for _, m in ev1 if m.startswith("boot reset_reason="))
+    chk(r, "'boot reset_reason=' non ripetuto nel log", boots1 == boots0 and boots1 >= 1, "%d -> %d" % (boots0, boots1))
+    data, fin = tx(ctx, "telemetry")
+    tel = kv(data) if fin == "OK" else {}
+    age, itv = num(tel, "age_s"), num(tel, "interval_s")
+    chk(r, "telemetry valid=1 con age_s <= interval_s + 60", tel.get("valid") == "1" and age is not None and itv is not None
+        and age <= itv + SOAK_AGE_SLACK_S, tel)
+    info(r, "riconnessioni Wi-Fi durante la prova", "%s -> %s" % (rc0, st.get("wifi_reconnects")))
+    ev(r, "porta chiusa %d s: running, uptime %s -> %s, boot non ripetuto, telemetry age_s=%s, riconnessioni %s -> %s"
+       % (CLOSED_S, up0, up1, tel.get("age_s"), rc0, st.get("wifi_reconnects")))
 
 
 def a_backoff(ctx):
@@ -621,21 +732,32 @@ def a_backoff(ctx):
 
 
 def a_wdt(ctx):
-    """Passo 10: watchdog (REQ-11)."""
+    """Passo 10: watchdog (REQ-11). La porta USB NON sparisce al riavvio (persistenza USB): il riavvio si riconosce da
+    uptime_s che torna indietro (o da una porta che smette di rispondere e poi risponde con un uptime piu' basso).
+    La porta resta aperta per tutto il passo (host presente: la console non ammutolisce)."""
     r = "REQ-002-11"
     cfg_before = get_config(ctx, "telemetry.publish_interval_s").get("telemetry.publish_interval_s")
+    up_prev = num(get_status(ctx), "uptime_s") or 0
     chk(r, "debug wdt -> OK", tx(ctx, "debug wdt")[1] == "OK")
     t0 = time.time()
-    gone = False
-    while time.time() - t0 < WDT_GONE_S:
-        if sc.find_port() is None:
-            gone = True
+    rebooted = None
+    while time.time() - t0 < WDT_GONE_S and rebooted is None:
+        time.sleep(2.0)
+        try:
+            up = num(get_status(ctx), "uptime_s")
+        except (serial.SerialException, OSError):
+            close(ctx)
+            rebooted = time.time() - t0
             break
-        time.sleep(0.5)
-    chk(r, "la porta sparisce entro ~%d s" % WDT_GONE_S, gone, "%.0f s" % (time.time() - t0))
-    close(ctx)
+        if up is not None:
+            if up < up_prev:
+                rebooted = time.time() - t0
+            up_prev = up
+    chk(r, "riavvio rilevato entro %d s (uptime_s torna indietro)" % WDT_GONE_S, rebooted is not None,
+        "%.0f s" % rebooted if rebooted is not None else "nessun riavvio")
+    chk(r, "riavvio dopo ~30 s (20..45 s)", rebooted is not None and 20 <= rebooted <= 45, "%.0f s" % (rebooted or -1))
     ok = ensure(ctx, BACK_S + 15)
-    chk(r, "la porta ricompare e risponde a ping", ok)
+    chk(r, "la console risponde a ping dopo il riavvio", ok)
     if not ok:
         return
     d = kv(tx(ctx, "info")[0])
@@ -644,7 +766,7 @@ def a_wdt(ctx):
     chk(r, "state=running (configurazione conservata)", st is not None)
     cfg_after = get_config(ctx, "telemetry.publish_interval_s").get("telemetry.publish_interval_s")
     chk(r, "configurazione NVS conservata (intervallo invariato)", cfg_before == cfg_after, "%s -> %s" % (cfg_before, cfg_after))
-    ev(r, "wdt: riavvio in %.0f s, reset_reason=%s" % (time.time() - t0, d.get("reset_reason")))
+    ev(r, "wdt: riavvio dopo %.0f s, reset_reason=%s" % (rebooted if rebooted is not None else -1, d.get("reset_reason")))
 
 
 def a_log(ctx):
@@ -679,7 +801,7 @@ def a_final(ctx):
 A_STEPS = [("preparazione", a_prep, "REQ-002-01"), ("validazione", a_validation, "REQ-002-01"),
            ("provisioning", a_provision, "REQ-002-02"), ("mDNS", a_mdns, "REQ-002-05"),
            ("misura e media", a_measure, "REQ-002-06"), ("recupero I2C", a_recovery, "REQ-002-10"),
-           ("FRC", a_frc, "REQ-002-09"), ("wifi_drop", a_wifi_drop, "REQ-002-04"),
+           ("FRC", a_frc, "REQ-002-09"), ("wifi_drop", a_wifi_drop, "REQ-002-04"), ("porta chiusa 3 min", a_closed_port, "REQ-002-03"),
            ("backoff", a_backoff, "REQ-002-04"), ("watchdog", a_wdt, "REQ-002-11"),
            ("log", a_log, "REQ-002-12"), ("ripristino", a_final, "REQ-002-02")]
 
@@ -700,7 +822,13 @@ def run_steps(ctx, steps):
 
 
 def phase_a(ctx):
-    run_steps(ctx, A_STEPS)
+    only = ctx.get("steps")
+    if only:
+        sel = [s for s in A_STEPS if any(o.lower() == s[0].lower() for o in only)]
+        plog("  passi selezionati (--steps): %s" % ", ".join(s[0] for s in sel))
+    else:
+        sel = A_STEPS
+    run_steps(ctx, sel)
 
 
 # ------------------------------------------------------------------------------------------ fase B
@@ -1067,6 +1195,8 @@ def main():
     ap.add_argument("--soak-end", action="store_true", help="fase C: confronta con lo snapshot (>= 2 h dopo)")
     ap.add_argument("--soak-file", help="snapshot del soak (default: kb/tests/data/002-soak-<data>.json / il piu' recente)")
     ap.add_argument("--soak-hours", type=float, default=SOAK_MIN_H, help="ore minime fra snapshot e --soak-end (default 2)")
+    ap.add_argument("--steps", help="fase A: solo questi passi, separati da virgola (nomi di A_STEPS, es. 'mDNS,log'); "
+                                    "serve per ripetere un passo senza rifare `sensor frc` (consentito una sola volta)")
     ap.add_argument("--port")
     ap.add_argument("--config", default=os.path.join(ROOT, "config.toml"), help="config.toml passato a provision.py")
     ap.add_argument("--report", help="percorso del report (default kb/tests/002-hil-report-<data>.md)")
@@ -1125,12 +1255,16 @@ def main():
     if not port:
         print("ERRORE: nessuna porta 303A")
         return 2
+    ctx = {"s": None, "port": port, "port_arg": a.port, "fw": "n/d", "config": a.config, "unplug": a.unplug_sensor,
+           "steps": [x.strip() for x in a.steps.split(",") if x.strip()] if a.steps else None}
     s = preflight(port)
+    if not s and recover_console(ctx, port):   # console muta (flash o riavvio senza host): recupero
+        s = ctx["s"]
     if not s:
-        print("ERRORE: la board non risponde a ping (forse in download mode: recupera con "
+        print("ERRORE: la board non risponde a ping nemmeno dopo il recupero (forse in download mode: recupera con "
               "'python -m esptool --chip esp32s2 -p %s --after hard-reset chip-id')" % port)
         return 2
-    ctx = {"s": s, "port": port, "port_arg": a.port, "fw": "n/d", "config": a.config, "unplug": a.unplug_sensor}
+    ctx["s"] = s
     cmd = "python -P tools/hil/hil_002.py " + " ".join(sys.argv[1:])
 
     if a.soak_start:
@@ -1153,6 +1287,7 @@ def main():
             chk(REQS[name][0], "porta persa: %s" % e, False)
         except Exception as e:
             chk(REQS[name][0], "eccezione: %r" % e, False, traceback.format_exc().splitlines()[-3:])
+        ph.extra.append("Recuperi della console muta in questa esecuzione: %d" % RECOVERIES["n"])
         done[name] = (ph, verdicts(ph))
         for r in REQS[name]:
             plog("  %-11s %-7s %s" % (r, done[name][1][r][0], done[name][1][r][1][:200]))

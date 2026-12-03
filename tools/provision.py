@@ -3,11 +3,12 @@
 Flusso: legge il TOML (tomllib), valida sezioni, chiavi e tipi PRIMA di aprire la porta, poi
 `ping`, un `config set` / `config setx` per chiave (si ferma al primo ERR), `config save`; se la board
 riporta `changed=...network...` la porta viene chiusa, si attende il riavvio (max 20 s) e si riapre con
-`ping`; infine `config get` stampato a video (le password la board le mostra come `***`).
+`ping`; infine `config get` stampato a video con i valori riservati (password, SSID, host e utente MQTT, ip/gateway/dns)
+mascherati `***` per chiave.
 
 Le stringhe si inviano sempre con `config setx <chiave> <hex>` (UTF-8 in esadecimale minuscolo).
-I segreti (wifi.password, mqtt.password) non vengono MAI stampati: nei comandi appaiono come `***`
-(anche in esadecimale) e nelle risposte della board vengono mascherati.
+I valori riservati (password, SSID, host e utente MQTT, ip/gateway/dns) non vengono MAI stampati: nei comandi
+appaiono come `***` (anche in esadecimale) e nelle righe di `config get` sono mascherati per chiave.
 
 La porta si apre SOLO con serial_console.open_console() (DTR=1, RTS=0 prima di open()): con pyserial
 "nudo" la board si riavvia in download mode (kb/troubleshooting/console-muta-riavvio-da-rts.md).
@@ -47,6 +48,8 @@ SCHEMA = {
     "ha": {"discovery": "bool"},
 }
 SEGRETI = ("wifi.password", "mqtt.password")
+# Chiavi riservate (repo pubblico): il valore non si stampa mai (si invia comunque alla board).
+RISERVATE = SEGRETI + ("wifi.ssid", "mqtt.host", "mqtt.username", "net.ip", "net.gateway", "net.dns")
 MASCHERA = "***"
 TIMEOUT_CMD = 3.0
 TIMEOUT_RIAVVIO_PORTA_SPARITA = 3.0
@@ -112,10 +115,10 @@ def leggi_config(percorso):
 
 
 def comando_set(c, mascherato=False):
-    """Riga di comando per una chiave. Con `mascherato`, i segreti diventano `***`."""
+    """Riga di comando per una chiave. Con `mascherato`, i valori riservati diventano `***` (anche in hex)."""
     chiave, tipo, valore = c["chiave"], c["tipo"], c["valore"]
     if tipo == "str":
-        if mascherato and chiave in SEGRETI:
+        if mascherato and chiave in RISERVATE:
             return f"config setx {chiave} {MASCHERA}"
         return f"config setx {chiave} {valore.encode('utf-8').hex()}"
     if tipo == "bool":
@@ -123,6 +126,15 @@ def comando_set(c, mascherato=False):
     if tipo == "float":
         return f"config set {chiave} {valore!r}"
     return f"config set {chiave} {valore}"
+
+
+def maschera_riga_config(riga):
+    """Riga `chiave=valore` di `config get`: se la chiave e' riservata e il valore non e' vuoto, lo sostituisce
+    con `***` (per chiave, non per sottostringa). Le altre righe restano invariate."""
+    chiave, sep, valore = riga.partition("=")
+    if sep and chiave.strip() in RISERVATE and valore.strip():
+        return f"{chiave}={MASCHERA}"
+    return riga
 
 
 def redige(testo, segreti):
@@ -206,7 +218,7 @@ def stampa_piano(comandi, no_save):
     print("  ping")
     for c in comandi:
         valore_umano = ""
-        if c["tipo"] == "str" and c["chiave"] not in SEGRETI:
+        if c["tipo"] == "str" and c["chiave"] not in RISERVATE:
             valore_umano = f'  # "{c["valore"]}"'
         print(f"  {comando_set(c, mascherato=True)}{valore_umano}")
     if no_save:
@@ -262,7 +274,7 @@ def esegui(args, comandi, segreti):
 
         if "network" in changed.split(","):
             # il riavvio parte ~200-300 ms dopo l'OK: chiudere prima manda la board in download mode
-            time.sleep(1.0)
+            time.sleep(1.5)
             s.close()
             print("Chiavi di rete modificate: attendo il riavvio della board...")
             sparita = attendi_assenza(porta, TIMEOUT_RIAVVIO_PORTA_SPARITA)
@@ -282,7 +294,7 @@ def esegui(args, comandi, segreti):
             return 1
         print("--- config get ---")
         for riga in dati:
-            print(redige(riga, segreti))
+            print(redige(maschera_riga_config(riga), segreti))
         print("Provisioning completato.")
         return 0
     except serial.SerialException as e:
