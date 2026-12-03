@@ -60,6 +60,7 @@ rappresentano la specifica vigente.
 - [CLI su USB CDC — protocollo](firmware/cli-protocollo.md): formato OK/ERR, codici 1/2/3/10+, API `cli_register`, hook dei log, lettura bloccante, buffer RX da 512 byte.
 - [Comandi scd della CLI](firmware/cli-comandi-scd.md): comando `scd` (SCD41): sottocomandi, errori 11–15, formato di `watch`, init pigro, blocco di `persist`, stack del task CLI.
 - [Bus I2C](firmware/i2c.md): componente `i2c_bus` (SDA 33, SCL 35, 100/400 kHz), API per il driver SCD41 (frequenza per device), comandi `i2c scan`/`freq`, timeout di probe 30 ms (tick FreeRTOS da 10 ms), risultati con l'SCD41.
+- [Test HIL spec 001](firmware/test-hil-001.md): `tools/hil/hil_001.py`: opzioni, fasi A–D (E da fare con l'utente), soglie, report e CSV della fase D.
 - [Test HIL](firmware/test-hil.md): `tools/hil/hil_000.py`, test automatico su hardware della spec 000: opzioni (`--interactive`, `--button-window`), esiti PASS/FAIL/MANUAL, report.
 - [Test unitari sul PC](firmware/test-unitari.md): progetto `test_host` (target linux, `--preview`) con Unity, comandi in WSL, tempi, come aggiungere test; libreria scd41 con HAL finto (45 test).
 - [Build e flash](firmware/build-e-flash.md): comandi `tools/idf.ps1` / `tools/flash.ps1`, opzioni di reset dopo il flash, tempi misurati.
@@ -81,6 +82,7 @@ rappresentano la specifica vigente.
 
 - [Esiti spec 000](tests/000-ambiente-e-board.md): una riga per task con test, esito ed evidenza.
 - [Report HIL spec 000 del 2026-12-03](tests/000-hil-report-2026-12-03.md): esito per requisito di REQ-000-04…09 sulla board, log e conferme dell'utente.
+- [Report HIL spec 001 del 2026-12-03](tests/001-hil-report-2026-12-03.md): fasi A, B, C (respiro MANUAL), valori di fabbrica del sensore, ASC target supportato.
 - [Esiti spec 001](tests/001-bring-up-scd41.md): una riga per task della spec 001 (bring-up SCD41) con test, esito ed evidenza.
 
 ## Troubleshooting

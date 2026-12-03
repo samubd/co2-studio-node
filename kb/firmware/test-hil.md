@@ -67,3 +67,5 @@ estratto del log e sezione finale "Conferme dell'utente", da compilare a mano). 
 verificato con una riga a parte: la porta torna, `ping` risponde, `reset_reason=sw`.
 
 Esiti per task: [test spec 000](../tests/000-ambiente-e-board.md).
+
+Per la spec 001 (SCD41, fasi A-D): [test HIL spec 001](test-hil-001.md) (`tools/hil/hil_001.py`).

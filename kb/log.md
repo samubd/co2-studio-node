@@ -186,3 +186,18 @@ T2 PASS. Comando `scd` (tutti i sottocomandi del design più `scd state`), init 
 `tools/hil/t2_check.py` sulla board 24/24: seriale `0x98ab79073bde`, variante `0x1441`, 0 NACK/timeout/CRC, prima
 lettura scartata. Pagine: [comandi scd](firmware/cli-comandi-scd.md), [CLI](firmware/cli-protocollo.md),
 [esiti spec 001](tests/001-bring-up-scd41.md).
+
+## [2026-12-03] test | Spec 001 T3: fasi A, B, C sulla board
+`tools/hil/hil_001.py` (fasi A–D). Fasi A, B, C PASS
+([report](tests/001-hil-report-2026-12-03.md)): `0x62` a 100 e 400 kHz; 50 seriali, 100 transazioni senza
+errori; self test `0x0000`; periodic 10 letture (CO₂ media 1468 ppm, cadenza ~4,8 s); low power 5 letture
+(29,5 s); config in RAM, pressione in misura, power down/wake up, reinit. Prova del respiro (REQ-001-07) MANUAL,
+in attesa dell'utente. Valori di fabbrica: offset 4 °C, altitudine 0, ASC attiva 44/156 h, target 400 ppm.
+Scoperto: `power_down` + `wake_up` riporta la RAM ai valori di EEPROM ([power management](scd41/power-management.md)).
+Incidente: un processo Python rimasto vivo dopo l'arresto di un task ha occupato la porta e mandato la board in
+download mode; recupero senza pulsanti con esptool.
+
+## [2026-12-03] decisione | Q-06 chiusa: ASC target supportato
+REQ-001-19 PASS: l'SCD41 risponde a `get`/`set_automatic_self_calibration_target`. Si applica il primo caso
+dell'[ADR-0005](decisions/0005-calibrazione-e-reset.md): chiave `asc_target_ppm`, default 420 ppm.
+Pagine: [domande aperte](domande-aperte.md), [calibrazione ASC](scd41/calibrazione-asc.md).

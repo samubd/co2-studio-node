@@ -25,6 +25,7 @@ stato: bozza
 - **Se** il test REQ-001-19 conferma che il sensore supporta il comando (0x243A / 0x233F), si aggiunge la chiave
   `asc_target_ppm` a `<base_topic>/set`, con valore di default **420 ppm**.
 - Se non è supportato, la chiave non esiste e l'ASC usa il riferimento interno del sensore (400 ppm).
+- **Esito (2026-12-03):** supportato (REQ-001-19 PASS, [report](../tests/001-hil-report-2026-12-03.md)): vale il primo caso.
 
 ### Persistenza della FRC (Q-13)
 

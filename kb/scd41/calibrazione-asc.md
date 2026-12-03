@@ -1,7 +1,7 @@
 ---
 titolo: SCD41 — calibrazione automatica (ASC)
 tag: [scd41, calibrazione, asc]
-fonti: [raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §2.4, decisions/0005-calibrazione-e-reset.md, https://github.com/Sensirion/embedded-i2c-scd4x, https://cdn.sparkfun.com/assets/9/7/5/7/0/Sensirion_SCD4x_Datasheet.pdf]
+fonti: [../tests/001-hil-report-2026-12-03.md, raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §2.4, decisions/0005-calibrazione-e-reset.md, https://github.com/Sensirion/embedded-i2c-scd4x, https://cdn.sparkfun.com/assets/9/7/5/7/0/Sensirion_SCD4x_Datasheet.pdf]
 aggiornato: 2026-12-03
 stato: bozza
 ---
@@ -47,6 +47,14 @@ Il comando imposta il valore di CO₂ che l'ASC considera "aria fresca" (default
   (`0x243A` / `0x233F`), si aggiunge la chiave `asc_target_ppm` a `<base_topic>/set` con default **420 ppm**.
   Altrimenti la chiave non esiste e l'ASC usa il riferimento interno (400 ppm). Q-06 resta in
   [domande aperte](../domande-aperte.md).
+
+## Esito della prova sul sensore (REQ-001-19, 2026-12-03)
+
+Il nostro SCD41 (seriale `0x98ab79073bde`, variante `0x1441`) **supporta** `get/set` dell'ASC target: valore di
+fabbrica **400 ppm**, `set` a 420 riletto come 420 e ripristinato a 400 (solo RAM). Valori di fabbrica di
+`asc_enabled`=1, `asc_initial_period`=44 h, `asc_standard_period`=156 h. Dopo `reinit` tutti tornano ai valori
+iniziali. Evidenza: [report HIL spec 001](../tests/001-hil-report-2026-12-03.md) (fase C). Q-06 è quindi
+chiusa: vale il primo caso dell'[ADR-0005](../decisions/0005-calibrazione-e-reset.md) (chiave `asc_target_ppm`, default 420 ppm).
 
 ## Comandi per target e periodi (driver [D])
 

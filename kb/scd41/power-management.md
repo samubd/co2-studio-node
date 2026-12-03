@@ -22,6 +22,10 @@ acknowledge the wake_up command"; il risveglio si verifica leggendo il serial nu
 l'esito della scrittura. Corrente in `power_down`: non documentata. Con la [libreria Arduino](libreria-arduino.md) `wakeUp()` può restituire un errore: va
 ignorato, poi si attendono 30 ms. `wake_up` è valido solo da sleep.
 
+**Osservato nel bring-up (2026-12-03, [report HIL fase C](../tests/001-hil-report-2026-12-03.md)):** dopo
+`power_down` + `wake_up` i parametri in RAM tornano ai valori della EEPROM (offset 2,00 → 4,00 °C, altitudine
+100 → 0 m), come dopo un `reinit`. Chi usa `power_down` deve riscrivere la configurazione dopo il risveglio.
+
 La specifica non prevede l'uso di `power_down` nel firmware di produzione. Per i consumi vedi
 [alimentazione e consumi](alimentazione-e-consumi.md).
 
