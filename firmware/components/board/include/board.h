@@ -14,6 +14,12 @@ esp_err_t board_led_init(void);
 /* Accende (true) o spegne (false) il LED di stato. */
 void board_led_set(bool on);
 
+/* Legge il pulsante BOOT (GPIO0, attivo basso): true se premuto. */
+bool board_button_pressed(void);
+
+/* Registra i comandi `led` e `button` nella CLI (dopo cli_start()). Lo stato iniziale del LED e' blink 500 ms. */
+esp_err_t board_cli_register(void);
+
 #ifdef __cplusplus
 }
 #endif

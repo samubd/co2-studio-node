@@ -8,11 +8,13 @@ void setUp(void) {}
 void tearDown(void) {}
 
 void run_cli_tests(void);
+void run_board_tests(void);
 
 void app_main(void)
 {
     UNITY_BEGIN();
     run_cli_tests();
+    run_board_tests();
     int failures = UNITY_END();
     fflush(stdout);
     exit(failures == 0 ? 0 : 1);

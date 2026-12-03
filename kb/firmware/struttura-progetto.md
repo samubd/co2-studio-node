@@ -12,9 +12,10 @@ Creata in T2 della [spec 000](../../specs/000-ambiente-e-board/design.md). Toolc
 
 ```text
 firmware/
-  components/board/          board.c, include/board.h, include/board_pins.h
+  components/board/          board.c, board_cli.c (led, button), board_led_args.c (puro), include/board*.h
+  components/sysinfo/        sysinfo.c (info, reboot), sysinfo_fmt.c (puro), include/sysinfo*.h
   components/cli/            cli.c, cli_line.c, cli_port.c (solo hardware), include/cli.h, include/cli_line.h
-  test_host/                 progetto IDF (target linux) con i test Unity: main/test_main.c, main/test_cli.c
+  test_host/                 progetto IDF (target linux) con i test Unity: main/test_main.c, main/test_cli.c, main/test_board.c
   bringup/                   progetto IDF del firmware di test
     CMakeLists.txt  version.txt  sdkconfig.defaults  partitions.csv
     main/main.c  main/CMakeLists.txt
@@ -36,6 +37,12 @@ PRIV_REQUIRES ...)`) e, nel `main/CMakeLists.txt` del progetto, il nome in `PRIV
 `cli` (T4): lettura righe da USB CDC, `esp_console`, formato `OK`/`ERR`, `help` e `ping`; il bring-up la avvia con
 `cli_start()`. Protocollo e API: [CLI](cli-protocollo.md). `test_host` (T4): test sul PC, vedi
 [test unitari](test-unitari.md).
+
+`board` (T5): in più `board_button_pressed()`, `board_cli_register()` (comandi `led` con lampeggio a esp_timer e
+`button`; pull-up interno su GPIO0) e `board_led_args.c`, il parsing di `led` senza dipendenze da IDF (compilato
+anche sul PC). `sysinfo` (T5): `info`, `reboot` e `sysinfo_fmt.c` (MAC, nomi di `reset_reason`). Su target `linux` i
+due componenti compilano solo i file puri (`if(NOT CONFIG_IDF_TARGET_LINUX)` nel `CMakeLists.txt`), come `cli`.
+Comandi: [CLI](cli-protocollo.md).
 
 ## Versione del firmware
 
@@ -71,7 +78,8 @@ Fine a 0x3F0000 su 4 MB (0x400000): restano 64 KB liberi in coda. Il bootloader 
 
 ## main.c del bring-up
 
-Banner `# co2-studio-node bringup <versione>`; LED lampeggiante a 500 ms nel task principale; la console è il
+Banner `# co2-studio-node bringup <versione>`; dopo `cli_start()` registra i comandi di `board` e `sysinfo` e il
+task principale termina (il LED lo fa lampeggiare un timer, partendo da 500 ms); la console è il
 componente [`cli`](cli-protocollo.md) avviato con `cli_start()`. Dal T4 sostituisce la console provvisoria di T2
 (task con `fgetc` in polling, `ping` e `ERR 1`). Con `CONFIG_ESP_CONSOLE_USB_CDC` IDF registra già `stdin/stdout`
 sul VFS CDC-ACM (`esp_stdio/stdio_port.c`); in rx `\r` diventa `\n`, quindi `\r\n` produce una riga vuota

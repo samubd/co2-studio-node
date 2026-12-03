@@ -24,7 +24,28 @@ Board di sviluppo con ESP32-S2, target reale del progetto al posto dell'ESP32-S3
 | Pulsanti | SW2 = GPIO0/BOOT, SW1 = EN/RST | [S] |
 
 [W] e [S] indicano S2FH4, [C] indica S2FN4R2: sono revisioni o lotti diversi. La variante reale si
-determina con il comando `info` della spec 000.
+determina con il comando `info` (vedi sotto).
+
+## Variante della board in uso (misurata con `info`, T5)
+
+| Campo `info` | Valore letto | Significato |
+| :--- | :--- | :--- |
+| `chip_model` / `chip_revision` | `ESP32-S2` / `0.0` | il bootloader conferma `chip revision: v0.0` |
+| `cores` / `cpu_mhz` | `1` / `160` | CPU a 160 MHz (default IDF; l'S2 arriva a 240) |
+| `flash_size` | `4194304` | 4 MB, letti dal chip con `esp_flash_get_physical_size()`; il bootloader dice `SPI Flash Size: 4MB` |
+| `psram_size` / `psram_enabled` | `0` / `0` | **nessuna PSRAM integrata: variante ESP32-S2FH4** (non S2FN4R2) |
+| `mac` | `84:f7:03:d7:b7:78` | uguale al numero di serie USB `84:F7:03:D7:B7:78` (MAC base, `ESP_MAC_WIFI_STA`) |
+| `heap_free` | ~243 KB | dopo l'avvio del bring-up (CLI inclusa), senza Wi-Fi |
+
+Metodo per la PSRAM: `esp_chip_info()` valorizza `features` con `CHIP_FEATURE_EMB_PSRAM` se l'efuse indica un
+package con PSRAM integrata (S2FN4R2), anche con `CONFIG_SPIRAM` disattivato. Se il flag è presente `info`
+riporta la dimensione nominale (2 MB) con `psram_enabled=0`; se `CONFIG_SPIRAM` è attivo riporta la dimensione
+reale con `psram_enabled=1`. Su questa board il flag è assente: `psram_size=0`, quindi i dati su [W] e [S] sono
+corretti e quelli di [C] (S2FN4R2) non valgono per questo esemplare. Il progetto non può contare sulla PSRAM.
+
+**Pulsante BOOT (GPIO0):** con il solo ingresso senza pull il pin legge sempre livello basso ("premuto") anche
+senza toccare nulla: sulla scheda non c'è un pull-up efficace su GPIO0. Il firmware abilita il **pull-up
+interno** (`board_cli.c`) e il pulsante legge `released` a riposo e `pressed` premendo BOOT (prova manuale T5, 2026-12-03).
 
 ## ESP32-S2 ([E])
 

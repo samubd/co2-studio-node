@@ -28,8 +28,30 @@ Componente `firmware/components/cli/` (T4 della [spec 000](../../specs/000-ambie
 | 3 | `line_too_long` | riga oltre 128 caratteri: si scarta fino al newline e si risponde **una sola volta** |
 | 10+ | scelto dal componente | errori hardware (nessuno per ora; es. 10 = errore I2C, T6) |
 
-Comandi presenti in T4: `help` (`cmd=<nome>` per ogni comando in ordine di registrazione, poi `OK`) e `ping` (`OK`).
-Con argomenti in più entrambi rispondono `ERR 2 invalid_arguments`. Gli altri comandi arrivano in T5 e T6.
+Comandi presenti: `help` (`cmd=<nome>` per ogni comando in ordine di registrazione, poi `OK`) e `ping` (`OK`)
+(T4); `info`, `led`, `button`, `reboot` (T5, sotto). Con argomenti errati o in più tutti rispondono
+`ERR 2 invalid_arguments`. Gli altri comandi arrivano in T6.
+
+## Comandi di T5
+
+| Comando | Risposta | Note |
+| :--- | :--- | :--- |
+| `info` | righe `chiave=valore`, poi `OK` | sotto |
+| `led on` / `led off` | `led=on` / `led=off`, `OK` | |
+| `led blink [periodo_ms]` | `led=blink`, `OK` | periodo 50…5000 ms (default 500); fuori range, non numerico o con segno → `ERR 2` |
+| `button` | `button=pressed` o `button=released`, `OK` | GPIO0 letto a runtime, attivo basso, pull-up interno |
+| `reboot` | log `# I (...) sysinfo: riavvio richiesto`, `OK`, poi riavvio dopo 300 ms | `esp_timer` one-shot: l'`OK` esce prima di `esp_restart()` |
+
+`info` (ordine fisso): `fw_version`, `chip_model` (`ESP32-S2`), `chip_revision` (`0.0`), `cores`, `cpu_mhz`,
+`flash_size` (byte), `psram_size` (byte), `psram_enabled` (0/1), `mac` (`aa:bb:cc:dd:ee:ff`, minuscolo), `heap_free`
+(byte), `reset_reason`, `idf_version`. `reset_reason` è un nome breve: `poweron`, `ext`, `sw`, `panic`, `int_wdt`,
+`task_wdt`, `wdt`, `deepsleep`, `brownout`, `sdio`, `usb`, `jtag`, `efuse`, `pwr_glitch`, `cpu_lockup`, `unknown`.
+Valori letti sulla board e metodo della PSRAM: [Wemos S2 mini](../hardware/wemos-s2-mini.md).
+
+Il LED parte in blink 500 ms (registrazione di `led`) ed è poi comandato solo da `led` (esp_timer periodico in
+`board_cli.c`). Codice: `led`/`button` in `components/board/board_cli.c` (parsing puro in `board_led_args.c`),
+`info`/`reboot` in `components/sysinfo/` (formattazione pura in `sysinfo_fmt.c`); entrambi testati sul PC.
+Sulla board: `tools/hil/t5_check.py` (automatico) e `tools/hil/t5_manual.py` (LED e pulsante, con l'utente).
 
 ## Architettura
 
@@ -64,8 +86,13 @@ cli_register("led", "accende o spegne il LED", handler);   /* dopo cli_init()/cl
 
 `cli_start()` installa `esp_log_set_vprintf`: ogni riga di log di IDF esce con il prefisso `# ` (una `fwrite` per
 messaggio; buffer di 192 byte in ingresso, messaggi più lunghi troncati). La logica (`cli_log_prefix`) è testata sul
-PC; l'installazione dell'hook non è ancora stata osservata sulla board (nessun log a runtime nel bring-up, e quelli
-d'avvio si perdono se la porta non è aperta). Da osservare in T5 con un log a runtime.
+PC. **Osservato sulla board (T5):** il log di `reboot` arriva come `# I (14964) sysinfo: riavvio richiesto`,
+prima dell'`OK`. Dopo il riavvio compaiono `# co2-studio-node bringup ...` e `# I (115) cli: lettura stdin bloccante`.
+
+**Righe senza `#`:** i log del bootloader (`I (29) boot: ...`, ~25 righe) e quelli di IDF prima di `cli_start()`
+(`I (115) main_task: ...`) escono sulla stessa console **senza prefisso**, perché l'hook non c'è ancora. Dopo un
+`reboot` chi legge deve scartare le righe sconosciute fino a un `ping` → `OK`. Eventuale rimedio (non applicato):
+`CONFIG_BOOTLOADER_LOG_LEVEL_WARN`.
 
 L'hook presume il **Log v1** di IDF (`CONFIG_LOG_VERSION_1=y`, default in v6.1.1): una chiamata a `vprintf` per
 riga di log. Con il Log v2 una riga può arrivare in più chiamate e l'hook la spezzerebbe su più righe `#`: se si

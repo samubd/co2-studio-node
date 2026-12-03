@@ -22,3 +22,8 @@ void board_led_set(bool on)
 {
     gpio_set_level(BOARD_PIN_LED, on ? BOARD_LED_ACTIVE_LEVEL : !BOARD_LED_ACTIVE_LEVEL);
 }
+
+bool board_button_pressed(void)
+{
+    return gpio_get_level(BOARD_PIN_BUTTON) == BOARD_BUTTON_ACTIVE_LEVEL;
+}

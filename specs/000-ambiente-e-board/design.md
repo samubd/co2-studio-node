@@ -46,7 +46,7 @@ Il firmware di produzione sarà un altro progetto IDF (`firmware/app/`) che rius
 | I2C SDA | 33 | |
 | I2C SCL | 35 | |
 | LED di stato | 15 | LED on-board, attivo alto |
-| Pulsante | 0 | pulsante BOOT on-board, attivo basso, pull-up esterno 10 kΩ |
+| Pulsante | 0 | pulsante BOOT on-board, attivo basso; pull-up interno abilitato dal firmware (sulla S2 mini GPIO0 senza pull legge "premuto", T5) |
 
 Bus I2C a 100 kHz di default; 400 kHz impostabile da CLI. Pull-up interne attive solo come riserva: quelle vere
 sono sul modulo del sensore (modulo TENSTAR: 10 kΩ, vedi [cablaggio](../../kb/hardware/cablaggio-scd41.md)) o esterne

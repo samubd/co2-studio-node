@@ -137,3 +137,12 @@ sulla board `tools/hil/cli_smoke.py` 12/12 e `tools/hil/reopen_test.py` 5/5 (REQ
 corretto: buffer RX USB CDC da 64 byte troppo piccolo per righe lunghe in raffica → 512 byte.
 Pagine: [CLI, protocollo](firmware/cli-protocollo.md), [test unitari](firmware/test-unitari.md),
 [struttura](firmware/struttura-progetto.md), [esiti spec 000](tests/000-ambiente-e-board.md).
+
+## [2026-12-03] test | Spec 000 T5: info, led, button, reboot
+T5 PASS. Comandi `info`/`reboot` (nuovo componente `sysinfo`) e `led`/`button` (componente `board`): test host
+24/24, `tools/hil/t5_check.py` 31/31, prove manuali con l'utente (LED nelle quattro fasi, BOOT letto
+`pressed`/`released`). Scoperte: chip **ESP32-S2FH4** (niente PSRAM, 4 MB flash); GPIO0 richiede il
+pull-up interno; dopo `reboot` la USB non ri-enumera (stessa COM, ~3 s); hook dei log `#` osservato sulla
+board; i log del bootloader escono senza `#` (gli script si risincronizzano con `ping`). Pagine:
+[S2 mini](hardware/wemos-s2-mini.md), [CLI](firmware/cli-protocollo.md),
+[struttura](firmware/struttura-progetto.md), [esiti spec 000](tests/000-ambiente-e-board.md).
