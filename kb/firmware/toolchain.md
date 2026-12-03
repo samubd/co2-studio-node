@@ -11,7 +11,7 @@ stato: verificato
 Build e test sul PC in **WSL2** (Ubuntu 24.04), flash da **Windows** con `esptool`. Task T1 della
 [spec 000](../../specs/000-ambiente-e-board/design.md); decisione di fondo in [ADR-0002](../decisions/0002-framework-esp-idf-nativo.md).
 
-## Versione scelta: ESP-IDF v6.1
+## Versione scelta: ESP-IDF v6.1.1
 
 Ogni release major/minor è supportata 30 mesi dalla prima release stabile (12 di *service* + 18 di
 *maintenance*), secondo SUPPORT_POLICY. Date ricavate da quella regola e dalle date delle release GitHub:
@@ -22,10 +22,11 @@ Ogni release major/minor è supportata 30 mesi dalla prima release stabile (12 d
 | 6.0 | 2026-03-20 | v6.0.3 (2026-09-02) | 2027-03 | 2028-09 |
 | **6.1** | **2026-08-27** | **v6.1.1 (2026-11-16)** | **2027-08** | **2029-02** |
 
-Scelto **v6.1** (tag `v6.1`, 3 mesi di vita): supporto più lungo fra le linee stabili. La patch v6.1.1 è
-uscita 17 giorni prima dell'installazione, quindi è stata scartata per la regola "non più recente di ~1 mese";
-si può passare a v6.1.1 con `git fetch` + checkout (vedi sotto). Le date delle tabelle sono calcolate, non
-lette dalla pagina "ESP-IDF Versions" (che non le riporta in forma tabellare).
+Scelta la linea **6.1**: supporto più lungo fra le linee stabili. Installata prima v6.1 (la patch v6.1.1 aveva
+17 giorni, scartata per la regola "non più recente di ~1 mese"); il **2026-12-03** si è passati a **v6.1.1**
+perché è una patch di bugfix della stessa linea (stesse API e stessi requisiti). Verificato:
+`tools/idf.ps1 --version` → `ESP-IDF v6.1.1`; esptool richiesto `>=5.3.0.dev0,<6` (constraints v6.1), installato
+5.7.0 (Windows e venv di IDF). Le date delle tabelle sono calcolate, non lette dalla pagina "ESP-IDF Versions".
 
 Verifiche: target `esp32s2` installato e compilato; `driver/i2c_master.h` presente in
 `components/esp_driver_i2c/include/driver/i2c_master.h`; `CONFIG_ESP_CONSOLE_USB_CDC` definito in
@@ -50,13 +51,13 @@ libffi-dev, libusb-1.0-0). Per il target `linux` serve anche **`libbsd-dev`** (v
 ## Installazione (ripetibile)
 
 ```bash
-git clone -b v6.1 --depth 1 --recursive --shallow-submodules https://github.com/espressif/esp-idf.git ~/esp/esp-idf
+git clone -b v6.1.1 --depth 1 --recursive --shallow-submodules https://github.com/espressif/esp-idf.git ~/esp/esp-idf
 cd ~/esp/esp-idf && ./install.sh esp32s2
 ```
 
 `install.sh` non accetta `linux` come target (avvisa "not supported"): il target `linux` usa il `gcc` di
-sistema, non una toolchain scaricata. Per aggiornare a una patch: `git fetch --depth 1 origin tag v6.1.1 &&
-git checkout v6.1.1 && git submodule update --init --recursive --depth 1`, poi `./install.sh esp32s2`.
+sistema, non una toolchain scaricata. Per aggiornare a una patch (provato v6.1 → v6.1.1, ~50 s): `git fetch --depth 1 origin tag <tag> &&
+git checkout <tag> && git submodule update --init --recursive --depth 1`, poi `./install.sh esp32s2`.
 
 esptool su Windows: `python -m pip install --user "esptool>=5.3.0,<6"`. v6.1 richiede esptool `>=5.3.0,<6`
 (`espidf.constraints.v6.1.txt`); installato **5.7.0**, uguale a quello nel venv di IDF.
@@ -92,7 +93,7 @@ Con 4 job nessun OOM e RAM libera ~3 GB a fine build.
 | Prima build completa | 39 s |
 | Incrementale (un sorgente modificato) | 1 s |
 
-Sorgenti su filesystem Linux; non misurato il caso sorgenti su `/mnt/d` (da fare in T2 col progetto reale).
+Sorgenti su filesystem Linux. Col progetto `bringup` (sorgenti su `/mnt/d`, build su `~/build`) vedi [build e flash](build-e-flash.md): tempi simili.
 
 ## Problemi incontrati
 
@@ -101,3 +102,6 @@ Sorgenti su filesystem Linux; non misurato il caso sorgenti su `/mnt/d` (da fare
   installare prima di T4. (hello_world è comunque solo un controllo del toolchain.)
 - PowerShell: nei file `.ps1` il backslash va raddoppiato nelle regex e nel percorso UNC.
 - I file `.ps1` sono in CRLF (PowerShell 5.1).
+- `idf.ps1`/`flash.ps1` hanno `[CmdletBinding(PositionalBinding=$false)]` (T2): senza, `-Project x build` assegnava `build` al parametro posizionale `-Distro` e il comando `idf.py` risultava vuoto (errore fuorviante `WSL_E_DISTRO_NOT_FOUND`); `--version` funzionava solo perché inizia con `-`.
+- `flash.ps1`: `python -m serial.tools.list_ports` scrive su stderr e con `$ErrorActionPreference='Stop'` (PS 5.1) generava un errore; corretto.
+- Un warning di CMake su `wpa_supplicant`/`esp_wifi` esce dalla build di IDF, non dal nostro codice.

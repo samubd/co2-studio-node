@@ -92,3 +92,14 @@ aperte "in attesa di verifica"; Q-04 integrata. Pagine toccate: [domande aperte]
 [calibrazione ASC](scd41/calibrazione-asc.md), [FRC](scd41/forced-recalibration.md),
 [EEPROM](scd41/eeprom-e-persistenza.md), [MQTT configurazione](firmware/mqtt-configurazione.md),
 [sicurezza](firmware/sicurezza.md), [index.md](index.md).
+
+## [2026-12-03] test | Spec 000 T2 e T3: build, flash e console USB
+T2 PASS: progetto `firmware/bringup` + componente `board`, partizioni OTA + coredump, 92% di partizione
+libera ([struttura](firmware/struttura-progetto.md), [build e flash](firmware/build-e-flash.md)).
+T3 PASS: flash senza pulsanti con `--after hard-reset` (nuovo default di `tools/flash.ps1`); il PID
+`303A:0002` è condiviso fra ROM e app, quindi lo stato si verifica con `ping`
+([USB e download mode](hardware/usb-e-download-mode.md)). Trovato e risolto il bug "console muta dalla
+seconda apertura": causa lato host (RTS alto → riavvio in download mode), regola DTR=1/RTS=0 prima di
+`open()` in `tools/hil/serial_console.py`, test `tools/hil/reopen_test.py` 5/5
+([troubleshooting](troubleshooting/console-muta-riavvio-da-rts.md)). REQ-000-04 esteso alle riaperture
+della porta. Esiti: [test spec 000](tests/000-ambiente-e-board.md).

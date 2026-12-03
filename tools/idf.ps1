@@ -10,6 +10,7 @@
   - Job paralleli: IDF_JOBS (default 4) -> variabile IDF_PY_BUILD_JOBS di idf.py (ninja -j N).
   - Restituisce l'exit code di idf.py.
 #>
+[CmdletBinding(PositionalBinding=$false)]
 param(
     [string]$Project,
     [string]$Distro = 'Ubuntu',

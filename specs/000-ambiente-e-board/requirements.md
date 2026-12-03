@@ -17,7 +17,7 @@ comparire all'indirizzo `0x62`). Alla fine, i comandi del sensore devono essere 
 | REQ-000-01 | Toolchain | ESP-IDF installato in WSL in una versione bloccata e documentata ([ADR-0002](../../kb/decisions/0002-framework-esp-idf-nativo.md)); `esptool` disponibile su Windows. Dagli script wrapper del repo, lanciati da un terminale Windows, `idf.py --version` ed `esptool version` rispondono; un esempio ufficiale compila per `esp32s2`. |
 | REQ-000-02 | Build | Il firmware di test compila per il Wemos S2 mini senza errori, con un solo comando documentato. |
 | REQ-000-03 | Flash | Il firmware si carica sulla board via USB nativa con un comando documentato. La procedura manuale di download mode (se necessaria) è documentata nella KB. |
-| REQ-000-04 | Console USB | Dopo il flash la CLI risponde sulla porta USB CDC della board senza ricollegare il cavo. |
+| REQ-000-04 | Console USB | Dopo il flash la CLI risponde sulla porta USB CDC della board senza ricollegare il cavo, e continua a rispondere dopo che il PC chiude e riapre la porta (almeno 5 cicli). |
 | REQ-000-05 | Informazioni di sistema | Il comando `info` stampa: versione firmware, modello e revisione del chip, numero di core, flash, PSRAM, MAC, heap libero, motivo dell'ultimo reset. I valori corrispondono alla scheda tecnica della board nella KB. |
 | REQ-000-06 | Formato CLI | Una riga per comando; ogni risposta termina con `OK` o `ERR <codice> <messaggio>`; `help` elenca i comandi; un comando sconosciuto dà `ERR`. Il formato è leggibile da uno script. |
 | REQ-000-07 | LED | `led on`, `led off`, `led blink` comandano il LED on-board. |

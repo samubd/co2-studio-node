@@ -54,6 +54,8 @@ rappresentano la specifica vigente.
 - [Logging](firmware/logging.md): ring buffer di 50 eventi.
 - [Sicurezza](firmware/sicurezza.md): credenziali in NVS, Basic Auth, OTA, factory reset NVS.
 - [Toolchain](firmware/toolchain.md): ESP-IDF v6.1 in WSL2 + esptool su Windows, date di supporto, `tools/idf.ps1` e `tools/flash.ps1`, limite dei job, tempi di build.
+- [Struttura del progetto firmware](firmware/struttura-progetto.md): cartelle `firmware/components` e `firmware/bringup`, sdkconfig.defaults, tabella delle partizioni (OTA + coredump).
+- [Build e flash](firmware/build-e-flash.md): comandi `tools/idf.ps1` / `tools/flash.ps1`, opzioni di reset dopo il flash, tempi misurati.
 
 ## Domande aperte
 
@@ -73,4 +75,4 @@ rappresentano la specifica vigente.
 
 ## Troubleshooting
 
-_(nessuna pagina)_
+- [Console muta: riavvio da RTS](troubleshooting/console-muta-riavvio-da-rts.md): console USB CDC muta dalla seconda apertura della porta; causa lato host (RTS alto riavvia la board in download mode); regola DTR=1/RTS=0 impostati prima di `open()`.
