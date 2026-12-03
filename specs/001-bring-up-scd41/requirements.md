@@ -42,8 +42,13 @@ Qualificare il sensore SCD41 con un firmware di test a riga di comando, eseguend
 
 ## Domande aperte
 
-1. **REQ-001-16:** serve un riferimento noto per la FRC (es. aria esterna ≈ 420 ppm, o un secondo strumento).
+Nessuna.
 
 ## Domande chiuse
+
+- **REQ-001-16** (2026-12-03): nessun riferimento vero serve per il test. Il factory reset finale (REQ-001-17)
+  cancella la correzione della FRC, quindi la fase E usa come riferimento la media della stanza ±200 ppm: basta per
+  verificare che la FRC risponda e sposti la misura, e per Q-13. La calibrazione vera (aria esterna o secondo
+  strumento) si fa in produzione ([ADR-0005](../../kb/decisions/0005-calibrazione-e-reset.md)).
 
 - **REQ-001-03** (2026-12-03): niente oscilloscopio. Si usa la verifica indiretta; v1 alimentata dal 3V3 della board.

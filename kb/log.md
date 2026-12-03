@@ -211,3 +211,17 @@ periodic ([prova di aerazione](tests/001-prova-aerazione-2026-12-03.md),
 [compensazione](scd41/compensazione-temperatura-e-pressione.md)). Fase D (30 min) interrotta da Claude Code dopo
 ~4 min (48 letture senza errori) per memoria del PC insufficiente: da ripetere. `hil_001.py`: le righe d'intestazione
 non si ripetono più nel log di ogni sezione del report (limite di 150 righe).
+
+## [2026-12-03] decisione | Spec 001: T4 rinunciato, piano della fase E
+L'utente rinuncia alla fase D da 30 min (T4): la board lavora da ben più di 30 min senza problemi; evidenze parziali
+in [esiti spec 001](tests/001-bring-up-scd41.md). Fase E (T5) ridefinita nel
+[design](../specs/001-bring-up-scd41/design.md): persist una volta prima della FRC, FRC con riferimento falso
+(media della stanza −200 ppm, cancellato dal factory reset finale: niente aria esterna), un solo power cycle USB per
+REQ-001-15 e Q-13, misura dopo il factory reset per verificare che la correzione sia cancellata.
+
+## [2026-12-03] test | Spec 001 T5: fase E PASS, Q-13 chiusa
+Con l'utente (power cycle USB): REQ-001-15, 16, 17 PASS ([report fase E](tests/001-hil-report-2026-12-03-fase-e.md)). Q-13 chiusa: la correzione
+della FRC **sopravvive a un power cycle senza `persist_settings`** e il factory reset la cancella; per
+l'[ADR-0005](decisions/0005-calibrazione-e-reset.md) nessuna eccezione alla regola "mai `persist_settings`".
+Sensore lasciato in stato di fabbrica. Pagine: [domande aperte](domande-aperte.md),
+[FRC](scd41/forced-recalibration.md), [EEPROM](scd41/eeprom-e-persistenza.md).

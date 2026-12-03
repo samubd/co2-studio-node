@@ -16,10 +16,8 @@ I comandi di configurazione modificano **solo la RAM volatile** del sensore.
 - Limite di circa 2000 cicli di scrittura.
 - **Vincolo firmware:** non chiamarlo mai al boot, ma solo su esplicita modifica dell'utente.
 - Attesa dopo il comando: 800 ms (§3.6, test di bring-up).
-- **Eccezione condizionata** ([ADR-0005](../decisions/0005-calibrazione-e-reset.md)): se il bring-up
-  (fase E) mostra che la correzione della [FRC](forced-recalibration.md) è volatile, il firmware chiama
-  `persist_settings` subito dopo una FRC riuscita. Unica deroga alla regola "mai `persist_settings`"
-  dell'ADR-0003 (Q-13 in [domande aperte](../domande-aperte.md)).
+- **Nessuna eccezione per la FRC** ([ADR-0005](../decisions/0005-calibrazione-e-reset.md), Q-13 chiusa): la correzione della [FRC](forced-recalibration.md) è già persistente senza `persist_settings`.
+- Verificato nel bring-up (fase E del 2026-12-03, [report](../tests/001-hil-report-2026-12-03-fase-e.md)): un parametro salvato con `persist_settings` (`altitude` 100) resta dopo `reinit` e dopo un power cycle USB.
 
 ## `reinit`
 
@@ -30,7 +28,7 @@ La EEPROM garantisce almeno 2000 cicli di scrittura [D].
 
 ## `perform_factory_reset`
 
-Riporta il sensore allo stato di fabbrica. Attesa di 1200 ms. Nella [Web UI](../firmware/web-ui.md) è il
+Riporta il sensore allo stato di fabbrica. Attesa di 1200 ms. Verificato nel bring-up: ripristina tutti i parametri (`temp_offset` 4.00, `altitude` 0, ASC 1, 44/156 h, ASC target 400) e cancella la correzione della FRC. Nella [Web UI](../firmware/web-ui.md) è il
 pulsante *Factory Reset Sensore*. Non va confuso con il Factory Reset NVS del dispositivo
 ([sicurezza](../firmware/sicurezza.md)).
 

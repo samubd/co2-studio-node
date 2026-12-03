@@ -8,24 +8,26 @@ stato: bozza
 
 # Test HIL spec 001 — `hil_001.py`
 
-Script a **fasi** per il bring-up dell'SCD41 (T3, T4). Come [hil_000](test-hil.md): porta aperta solo con
+Script a **fasi** per il bring-up dell'SCD41 (T3, T4, T5). Come [hil_000](test-hil.md): porta aperta solo con
 `tools/hil/serial_console.py` (DTR=1, RTS=0 prima di `open()`), `python -P`, controllo preliminare con `ping`
 (board muta: messaggio con il recupero `esptool`, exit 2, nessun report). Comandi dei test: [comandi scd](cli-comandi-scd.md).
 
 ```powershell
-python -P tools/hil/hil_001.py [--phases A,B,C] [--interactive] [--soak-min 30] [--port COM58] [--report PATH | --no-report] [--csv PATH]
+python -P tools/hil/hil_001.py [--phases A,B,C] [--interactive] [--soak-min 30] [--port COM58] [--report PATH | --no-report] [--csv PATH] [--csv-e PATH] [--confirm-eeprom]
 ```
 
 | Opzione | Effetto |
 | :--- | :--- |
-| `--phases` | Fasi da eseguire (default `A,B,C`). `D` = soak di alimentazione. `E`: messaggio "richiede l'utente (T5), non implementata", exit 2 |
+| `--phases` | Fasi da eseguire (default `A,B,C`). `D` = soak di alimentazione. `E` = EEPROM/FRC: solo da sola, con `--interactive` e `--confirm-eeprom`, altrimenti exit 2 prima di aprire la porta |
 | `--interactive` | Abilita la prova del respiro (REQ-001-07); senza, resta `MANUAL` |
 | `--soak-min N` | Durata della fase D (default 30 minuti) |
 | `--report PATH`, `--no-report` | Report (default `kb/tests/001-hil-report-<data>.md`) |
 | `--csv PATH` | CSV della fase D (default `kb/tests/data/001-fase-d-<data>.csv`; con `--no-report` nessun CSV) |
+| `--csv-e PATH` | CSV della fase E (default `kb/tests/data/001-fase-e-<data>.csv`; con `--no-report` nessun CSV) |
+| `--confirm-eeprom` | Obbligatorio per la fase E (scrive la EEPROM del sensore) |
 
 Exit 0 se nessun `FAIL` (i `MANUAL` non contano), 1 se ci sono `FAIL`, 2 se la board non risponde o si chiede E.
-**Mai** inviati: `scd persist --confirm`, `scd factory-reset --confirm`, `scd frc`. Le fasi scrivono solo nella RAM del sensore.
+`scd persist --confirm`, `scd frc`, `scd factory-reset --confirm` li invia **solo la fase E**, una volta ciascuno; le fasi A-D scrivono solo nella RAM del sensore.
 
 ## Sensore e fine fase
 
@@ -53,6 +55,34 @@ A fine di ogni fase e in caso di eccezione: `scd stop` best effort; il sensore r
 | soak | letture >= 95% di `elapsed/5` | fase D |
 
 Timeout dei comandi: self test 25 s; `watch n` periodic `5n + 35` s, low power `30n + 100` s.
+
+## Fase E — EEPROM e calibrazione (REQ-001-15, 16, 17, Q-13)
+
+```powershell
+python -P tools/hil/hil_001.py --phases E --interactive --confirm-eeprom
+```
+
+Durata ~13 min. **Utente**: stare lontano dal sensore (niente respiro) per tutta la fase e, al messaggio
+`>>> SCOLLEGA il cavo USB ... <<<`, scollegare il cavo USB, attendere 10 s e ricollegarlo (attesa max 10 min per passaggio).
+
+| Passo | Cosa fa | Controllo |
+| :--- | :--- | :--- |
+| 1 | `info`, `to_idle`, lettura PARAMS (INFO, valori di fabbrica attesi: temp_offset 4.00, altitude 0, ASC 1/44/156/400), `stats reset` | solo INFO |
+| 2 REQ-15 | `set altitude 100`, `persist --confirm` (una sola volta), `reinit` | altitude = 100 letto dalla EEPROM |
+| 3 M0 | `start periodic`, `watch 48` (scarta `discarded=1`); M0 = media ultime 12 | misura >= 180 s prima della FRC. `DELTA` = -200 se `round(M0)-200 >= 400`, altrimenti +200; target = `round(M0)+DELTA` in 400..2000 (se limitato a 2000, DELTA = target - M0) |
+| 4 FRC | `stop`, `frc <target>` | OK e `correction_ppm` presente (!= 0xFFFF) |
+| 5 M1 | `start periodic`, `watch 25` | `abs((M1-M0) - DELTA) <= 100` |
+| 6 power cycle | chiude la porta, attende sparizione e ricomparsa (3 s di pausa), ping | `reset_reason == poweron`; altitude = 100 dopo il power cycle |
+| 7 M2 | `stats reset`, `watch 25` | - |
+| 8 Q-13 | `classify_q13(M0, M1, M2, DELTA)` | `persistente` (`\|M2-M1\| < \|DELTA\|/2` e < `\|M2-M0\|`) o `volatile` (simmetrico): PASS; `non conclusivo`: FAIL |
+| 9 REQ-17 | `stop`, `factory-reset --confirm` | OK; PARAMS di fabbrica (tolleranza 0,01) |
+| 10 M3 | `watch 25` (sola lettura) | `abs(M3-M0) < abs(DELTA)/2` (FRC cancellata) |
+| 11 REQ-16 | `scd stats` prima e dopo il power cycle | `nack=0 timeout=0 crc_errors=0` |
+
+Il factory reset (passi 9-10) e' tentato **sempre** se il persist e' stato inviato e la porta c'e' (`try/finally`), anche se
+passi precedenti falliscono; se la porta non c'e' lo script lo dice e va fatto a mano. Le letture M0..M3 vanno nel CSV
+`passo,t_s,co2_ppm,temp_c,rh_pct`, scritto con flush dopo ogni `watch`. Timeout: persist, factory reset, frc, stop/start 5 s;
+`watch n` `5n + 60` s. La logica pura (`classify_q13`, `calc_delta_target`) e' provata offline, senza board.
 
 ## Report
 

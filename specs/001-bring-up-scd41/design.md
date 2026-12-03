@@ -73,16 +73,29 @@ Errori del sensore: `ERR 11 <msg>` (NACK/timeout: `nack`, `timeout`), `ERR 12 cr
 | B — misure | periodic 10 letture; prova del respiro; low power 5 letture | 06–08 | ~10 min | **Sì:** espirare verso il sensore quando richiesto |
 | C — configurazione | set/get in RAM; supporto ASC target (Q-06); pressione durante la misura; power down/wake up; reinit | 11–14, 19 | ~1 min | — |
 | D — alimentazione | 30 min di misura periodica a 5 s; 0 errori; `reset_reason` ≠ brown-out | 03 | 30 min | — |
-| E — EEPROM | persist (una volta) + power cycle; FRC dopo 3 min di misura; factory reset finale | 15, 16, 17 | ~10 min | **Sì:** scollegare e ricollegare la USB; riferimento per la FRC (aria esterna) |
+| E — EEPROM | persist (una volta) + power cycle; FRC dopo 3 min di misura; Q-13; factory reset finale | 15, 16, 17 | ~13 min | **Sì:** scollegare e ricollegare la USB; stare lontano dal sensore |
 
 Il report va in `kb/tests/001-hil-report-<data>.md` con l'esito per requisito; il Go/No-Go (REQ-001-18) si decide alla fine.
 
-## Q-13: la correzione FRC sopravvive a un power cycle?
+## Fase E: sequenza e Q-13
 
-Il datasheet non lo dice esplicitamente (Q-13 in [domande aperte](../../kb/domande-aperte.md)). Verifica indiretta
-nella fase E: misura stabile → FRC con un target diverso di +100 ppm dal valore letto → la misura si sposta di
-~100 ppm → power cycle senza `persist` → se lo spostamento rimane, la correzione è persistente. Un ulteriore
-`factory-reset` a fine fase riporta tutto allo stato di fabbrica.
+Q-13 (la correzione della FRC sopravvive a un power cycle senza `persist`?) non è chiarita dal datasheet
+([domande aperte](../../kb/domande-aperte.md)). Sequenza della fase E (`--phases E --interactive --confirm-eeprom`,
+sola):
+
+1. `set altitude 100` → `persist --confirm` (**unico** persist) → `reinit` → `altitude` = 100 (REQ-001-15).
+2. Misura periodic 4 min; M0 = media dell'ultimo minuto. Il persist viene **prima** della FRC, così non salva anche la
+   correzione.
+3. `stop` → `frc <M0 − 200>` (+200 se il target scenderebbe sotto 400; il CLI accetta 400–2000 ppm) → misura 2 min,
+   M1 ≈ M0 − 200 (REQ-001-16).
+4. Power cycle USB (utente) → `reset_reason=poweron`, `altitude` = 100 (REQ-001-15) → misura 2 min, M2.
+5. Q-13: M2 vicino a M1 (meno di 100 ppm e più vicino che a M0) → correzione **persistente**; vicino a M0 →
+   **volatile**; altrimenti non conclusivo.
+6. `factory-reset --confirm` (ultimo comando di scrittura) → parametri di fabbrica → misura 2 min (sola lettura),
+   M3 ≈ M0: la correzione della FRC è cancellata (REQ-001-17).
+
+Il riferimento della FRC è volutamente falso (±200 ppm): il factory reset lo cancella. Δ = 200 ppm tiene la
+classificazione al riparo dalla deriva della stanza (decine di ppm in pochi minuti con una persona presente).
 
 ## Rischi
 

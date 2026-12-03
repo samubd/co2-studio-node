@@ -1,19 +1,23 @@
-"""Test automatico su hardware della spec 001 (bring-up SCD41), fasi A, B, C, D.
+"""Test automatico su hardware della spec 001 (bring-up SCD41), fasi A, B, C, D, E.
 
 Fase A base (REQ-001-01, 02, 04, 05), B misure (06, 07, 08), C configurazione (11, 12, 13, 14, 19),
-D alimentazione (03, soak di --soak-min minuti). La fase E (EEPROM, FRC) non e' implementata (T5).
+D alimentazione (03, soak di --soak-min minuti), E EEPROM e calibrazione (15, 16, Q-13, 17; ~13 min,
+richiede l'utente per il power cycle USB).
 Ogni controllo stampa PASS / FAIL / MANUAL / INFO con l'evidenza; il report va in
 kb/tests/001-hil-report-<data>.md (sostituisce solo le sezioni delle fasi eseguite).
 
 La porta si apre SOLO con serial_console.open_console() (DTR=1, RTS=0 prima di open()): con pyserial
 "nudo" la board si riavvia in download mode (kb/troubleshooting/console-muta-riavvio-da-rts.md).
-NON invia mai `scd persist --confirm`, `scd factory-reset --confirm`, `scd frc` (EEPROM / calibrazione).
-Le fasi A-D scrivono solo nella RAM del sensore. Sensore lasciato in idle a fine di ogni fase.
+Solo la fase E invia `scd persist --confirm`, `scd frc <ppm>` e `scd factory-reset --confirm` (EEPROM /
+calibrazione del sensore), una volta ciascuno. Le fasi A-D scrivono solo nella RAM del sensore.
+La fase E richiede --interactive E --confirm-eeprom e va eseguita da sola (--phases E).
+Sensore lasciato in idle a fine di ogni fase.
 
 Uso: python -P tools/hil/hil_001.py [--phases A,B,C] [--interactive] [--soak-min 30] [--port COM58]
-                                     [--report PATH | --no-report] [--csv PATH]
+                                     [--report PATH | --no-report] [--csv PATH] [--csv-e PATH]
+                                     [--confirm-eeprom]
 Exit code: 0 se non ci sono FAIL (MANUAL non conta), 1 se ci sono FAIL, 2 se la board non risponde a ping
-o si chiede la fase E.
+o la fase E e' richiesta senza i flag/le condizioni di sicurezza.
 """
 import argparse
 import datetime
@@ -48,14 +52,23 @@ BREATH_RECOVERY_FRAC = 0.5   # ultima lettura <= baseline + 50% dell'escursione
 SOAK_MIN_READ_FRAC = 0.95    # fase D: letture >= 95% delle attese
 RECOVER_S = 10
 RESET_NAMES_BAD = ("brownout",)
+FRC_ALTITUDE = 100           # fase E: altitudine persistita
+FRC_MIN_PERIODIC_S = 180     # fase E: misura periodic minima prima della FRC
+FRC_TOL_PPM = 100            # fase E: |(M1-M0) - DELTA| <= 100
+E_AVG_N = 12                 # fase E: letture usate per la media
+E_USER_TIMEOUT_S = 600       # fase E: attesa del power cycle (per ogni passaggio)
+FACTORY = {"temp_offset": "4.00", "altitude": "0", "asc_enabled": "1", "asc_initial_period": "44",
+           "asc_standard_period": "156", "asc_target": "400"}
 
 REQS = {
     "A": ["REQ-001-01", "REQ-001-02", "REQ-001-04", "REQ-001-05"],
     "B": ["REQ-001-06", "REQ-001-07", "REQ-001-08"],
     "C": ["REQ-001-11", "REQ-001-12", "REQ-001-13", "REQ-001-14", "REQ-001-19", "stats"],
     "D": ["REQ-001-03"],
+    "E": ["REQ-001-15", "REQ-001-16", "Q-13", "REQ-001-17"],
 }
-PHASE_TITLES = {"A": "base", "B": "misure", "C": "configurazione", "D": "alimentazione"}
+PHASE_TITLES = {"A": "base", "B": "misure", "C": "configurazione", "D": "alimentazione",
+                "E": "EEPROM e calibrazione"}
 
 
 # ------------------------------------------------------------------------------------------ registro
@@ -625,7 +638,341 @@ def phase_d(ctx):
     to_idle(s)
 
 
-PHASES = {"A": phase_a, "B": phase_b, "C": phase_c, "D": phase_d}
+# ------------------------------------------------------------------------------------------ fase E
+def calc_delta_target(m0):
+    """(delta, target) della FRC: -200 se si resta >= 400 ppm, altrimenti +200; target in 400..2000.
+    delta e' quello effettivo (target - round(m0)): coincide con DELTA salvo il limite a 2000."""
+    r = round(m0)
+    delta = -200 if r - 200 >= 400 else 200
+    target = min(2000, max(400, r + delta))
+    return target - r, target
+
+
+def classify_q13(m0, m1, m2, delta):
+    """Q-13: la FRC resta dopo un power cycle senza persist? 'persistente' (M2 vicino a M1), 'volatile'
+    (M2 vicino a M0) o 'non conclusivo'."""
+    d21, d20 = abs(m2 - m1), abs(m2 - m0)
+    half = abs(delta) / 2.0
+    if d21 < half and d21 < d20:
+        return "persistente"
+    if d20 < half and d20 < d21:
+        return "volatile"
+    return "non conclusivo"
+
+
+def e_mean(kept):
+    """(media, max-min) delle ultime E_AVG_N letture di CO2; (None, None) se non bastano."""
+    if len(kept) < E_AVG_N:
+        return None, None
+    co2 = [r["co2"] for r in kept[-E_AVG_N:]]
+    return mean(co2), max(co2) - min(co2)
+
+
+def e_watch(ctx, st, step, n, req):
+    """watch n; scrive le letture non scartate nel CSV (flush subito). Restituisce (letture, durata, ok)."""
+    s = ctx["s"]
+    t_w = time.time() - st["t0"]
+    t_a = time.time()
+    data, fin = scd(s, "watch %d" % n, timeout=5 * n + 60)
+    dur = time.time() - t_a
+    rows = parse_rows(data)
+    good = fin == "OK" and len(rows) == n and all(rows)
+    chk(req, "%s: watch %d, %d righe valide e OK" % (step, n, n), good, (len(rows), fin))
+    valid = [r for r in rows if r]
+    kept = [r for r in valid if r["disc"] == 0]
+    if valid and st.get("csv"):
+        t_ref = valid[0]["t_ms"]
+        for r in kept:
+            st["csv"].write("%s,%.1f,%d,%.2f,%.2f\n" % (step, t_w + (r["t_ms"] - t_ref) / 1000.0,
+                                                       r["co2"], r["t"], r["rh"]))
+        st["csv"].flush()
+    plog("  %s: watch %d in %.0f s, %d letture utili" % (step, n, dur, len(kept)))
+    return kept, dur, good
+
+
+def e_params(s):
+    """Legge tutti i PARAMS: {param: valore | None (ERR 15) | '?'}."""
+    out = {}
+    for p in PARAMS:
+        v, fin = get_param(s, p)
+        if fin == "OK":
+            out[p] = v
+        elif fin and fin.startswith("ERR 15"):
+            out[p] = None
+        else:
+            out[p] = "?"
+    return out
+
+
+def is_factory(p, v):
+    try:
+        return abs(float(v) - float(FACTORY[p])) < 0.01
+    except (TypeError, ValueError):
+        return False
+
+
+def e_power_cycle(ctx):
+    """Chiede all'utente il power cycle USB. Restituisce (ok, porta_disponibile)."""
+    req = "REQ-001-15"
+    try:
+        if ctx["s"]:
+            ctx["s"].close()
+    except Exception:
+        pass
+    ctx["s"] = None
+    print("")
+    print(">>> SCOLLEGA il cavo USB della board, aspetta 10 secondi, poi RICOLLEGALO <<<")
+    sys.stdout.flush()
+    plog("  power cycle: in attesa che la porta sparisca (max %d s)" % E_USER_TIMEOUT_S)
+    t0 = time.time()
+    gone = False
+    while time.time() - t0 < E_USER_TIMEOUT_S:
+        if sc.find_port() is None:
+            gone = True
+            break
+        time.sleep(0.5)
+    if not gone:
+        chk(req, "power cycle: porta sparita entro %d s" % E_USER_TIMEOUT_S, False, "cavo non scollegato")
+        p = sc.find_port()
+        s = open_retry(p, 5) if p else None
+        ctx["s"] = s
+        return False, s is not None
+    plog("  porta sparita dopo %.0f s" % (time.time() - t0))
+    t1 = time.time()
+    port = None
+    while time.time() - t1 < E_USER_TIMEOUT_S:
+        port = sc.find_port()
+        if port:
+            break
+        time.sleep(0.5)
+    if not port:
+        chk(req, "power cycle: porta ricomparsa entro %d s" % E_USER_TIMEOUT_S, False, "cavo non ricollegato")
+        return False, False
+    plog("  porta ricomparsa: %s dopo %.0f s" % (port, time.time() - t1))
+    time.sleep(3.0)
+    s = open_retry(port, 10)
+    ok = False
+    if s:
+        for _ in range(5):
+            try:
+                _, r = transact(s, "ping", timeout=1.5)
+            except (serial.SerialException, OSError):
+                break
+            if r == "OK":
+                ok = True
+                break
+    plog("  ping dopo il power cycle: %s" % ("OK" if ok else "nessuna risposta"))
+    if not ok:
+        try:
+            if s:
+                s.close()
+        except Exception:
+            pass
+        chk(req, "power cycle: la board risponde a ping", False, port)
+        return False, False
+    ctx["s"], ctx["port"] = s, port
+    return True, True
+
+
+def e_body(ctx, st):
+    s = ctx["s"]
+    r15, r16, rq, r17 = REQS["E"]
+
+    # 1. preparazione
+    data, fin = transact(s, "info")
+    info(r15, "reset_reason iniziale", kv(data).get("reset_reason"))
+    to_idle(s)
+    init = e_params(s)
+    for p in PARAMS:
+        info(r15, "valore iniziale %s" % p, "non supportato (ERR 15)" if init[p] is None else init[p])
+    off = [p for p in PARAMS if init[p] is not None and not is_factory(p, init[p])]
+    if off:
+        info(r15, "parametri diversi dai valori di fabbrica", ", ".join("%s=%s" % (p, init[p]) for p in off))
+    CUR.extra.append("Valori iniziali (prima di ogni scrittura): " + "; ".join(
+        "`%s`=%s" % (p, "ERR 15" if init[p] is None else init[p]) for p in PARAMS) + ".")
+    scd(s, "stats reset")
+
+    # 2. REQ-001-15: persist (una sola volta in tutto lo script)
+    data, fin = scd(s, "set altitude %d" % FRC_ALTITUDE)
+    v, fin2 = get_param(s, "altitude")
+    chk(r15, "set altitude %d -> get altitude = %d" % (FRC_ALTITUDE, FRC_ALTITUDE),
+        fin == "OK" and v == str(FRC_ALTITUDE), (v, fin, fin2))
+    st["persisted"] = True   # prima dell'invio: il factory reset finale va tentato anche se il comando fallisce
+    data, fin = scd(s, "persist --confirm", timeout=5.0)
+    chk(r15, "scd persist --confirm -> OK", fin == "OK", (data, fin))
+    data, fin = scd(s, "reinit", timeout=5.0)
+    v, fin2 = get_param(s, "altitude")
+    chk(r15, "dopo reinit altitude = %d (valore da EEPROM)" % FRC_ALTITUDE,
+        fin == "OK" and v == str(FRC_ALTITUDE), (v, fin, fin2))
+    ev(r15, "altitude %d scritta, persist OK, reinit: altitude=%s" % (FRC_ALTITUDE, v))
+
+    # 3. M0
+    data, fin = scd(s, "start periodic", timeout=5.0)
+    chk(r16, "scd start periodic", fin == "OK", (data, fin))
+    t_start = time.time()
+    kept, dur, good = e_watch(ctx, st, "M0", 48, r16)
+    el = time.time() - t_start
+    chk(r16, "misura periodic >= %d s prima della FRC" % FRC_MIN_PERIODIC_S, el >= FRC_MIN_PERIODIC_S, "%.0f s" % el)
+    m0, span = e_mean(kept)
+    if m0 is None:
+        chk(r16, "M0 calcolabile (>= %d letture utili)" % E_AVG_N, False, len(kept))
+        return
+    st["m0"] = m0
+    delta, target = calc_delta_target(m0)
+    st["delta"], st["target"] = delta, target
+    info(r16, "M0 (media ultime %d)" % E_AVG_N, "%.1f ppm; stabilita' max-min %d ppm" % (m0, span))
+    plog("  M0=%.1f ppm, DELTA=%+d, target FRC=%d ppm" % (m0, delta, target))
+
+    # 4. FRC
+    scd(s, "stop", timeout=5.0)
+    data, fin = scd(s, "frc %d" % target, timeout=5.0)
+    corr = kv(data).get("correction_ppm")
+    chk(r16, "scd frc %d -> OK e correction_ppm" % target,
+        fin == "OK" and corr is not None and corr.lower() not in ("65535", "0xffff"), (data, fin))
+    info(r16, "correction_ppm", corr)
+    st["corr"] = corr
+
+    # 5. M1
+    data, fin = scd(s, "start periodic", timeout=5.0)
+    chk(r16, "scd start periodic (dopo FRC)", fin == "OK", (data, fin))
+    kept, dur, good = e_watch(ctx, st, "M1", 25, r16)
+    m1, span1 = e_mean(kept)
+    scd(s, "stop", timeout=5.0)
+    if m1 is None:
+        chk(r16, "M1 calcolabile", False, len(kept))
+        return
+    st["m1"] = m1
+    plog("  M1=%.1f ppm (max-min %d), M1-M0=%+.1f, DELTA=%+d" % (m1, span1, m1 - m0, delta))
+    chk(r16, "la FRC sposta la misura di ~DELTA (|(M1-M0)-DELTA| <= %d)" % FRC_TOL_PPM,
+        abs((m1 - m0) - delta) <= FRC_TOL_PPM, "M0 %.1f, M1 %.1f, DELTA %+d, target %d" % (m0, m1, delta, target))
+    ev(r16, "M0 %.1f, FRC a %d ppm (correction_ppm=%s), M1 %.1f, DELTA %+d" % (m0, target, corr, m1, delta))
+    st["stats_pre"] = stats(s)
+
+    # 6. power cycle (utente)
+    ok, port_ok = e_power_cycle(ctx)
+    if not ok:
+        if not port_ok:
+            plog("  porta non disponibile: fai a mano il factory reset (scd factory-reset --confirm)")
+        return
+    s = ctx["s"]
+    data, fin = transact(s, "info")
+    rr = kv(data).get("reset_reason")
+    chk(r15, "reset_reason = poweron (vero power cycle)", rr == "poweron", rr)
+    v, fin2 = get_param(s, "altitude")
+    chk(r15, "altitude = %d persistito dopo il power cycle" % FRC_ALTITUDE, fin2 == "OK" and v == str(FRC_ALTITUDE),
+        (v, fin2))
+    scd(s, "stats reset")
+
+    # 7. M2
+    data, fin = scd(s, "start periodic", timeout=5.0)
+    chk(rq, "scd start periodic (dopo power cycle)", fin == "OK", (data, fin))
+    kept, dur, good = e_watch(ctx, st, "M2", 25, rq)
+    m2, span2 = e_mean(kept)
+    st["stats_post"] = stats(s)
+    scd(s, "stop", timeout=5.0)
+    if m2 is None:
+        chk(rq, "M2 calcolabile", False, len(kept))
+        return
+    st["m2"] = m2
+
+    # 8. Q-13
+    ans = classify_q13(m0, m1, m2, delta)
+    st["q13"] = ans
+    detail = "M0 %.1f, M1 %.1f, M2 %.1f, DELTA %+d -> %s" % (m0, m1, m2, delta, ans)
+    chk(rq, "Q-13: la FRC dopo power cycle e' %s" % ans, ans != "non conclusivo", detail)
+    ev(rq, detail)
+    CUR.extra.append("Q-13 (FRC persistente senza persist?): **%s** (%s)." % (ans, detail))
+
+
+def e_factory(ctx, st):
+    """REQ-001-17: factory reset, PARAMS di fabbrica, poi M3 (sola lettura)."""
+    r17 = "REQ-001-17"
+    for attempt in (0, 1):
+        try:
+            s = ctx["s"]
+            scd(s, "stop", timeout=5.0)
+            data, fin = scd(s, "factory-reset --confirm", timeout=5.0)
+            chk(r17, "scd factory-reset --confirm -> OK", fin == "OK", (data, fin))
+            st["fr"] = True
+            vals = e_params(s)
+            bad = []
+            for p in PARAMS:
+                if vals[p] is None:
+                    info(r17, "%s non supportato (ERR 15)" % p)
+                elif not is_factory(p, vals[p]):
+                    bad.append("%s=%s (atteso %s)" % (p, vals[p], FACTORY[p]))
+            chk(r17, "dopo il factory reset i PARAMS sono di fabbrica", not bad, bad if bad else vals)
+            ev(r17, "dopo factory reset: " + ", ".join("%s=%s" % (p, vals[p]) for p in PARAMS))
+            if st.get("m0") is None or st.get("delta") is None:
+                chk(r17, "correzione FRC cancellata (M3 vs M0)", False, "M0/DELTA non disponibili")
+                return
+            data, fin = scd(s, "start periodic", timeout=5.0)
+            chk(r17, "scd start periodic (dopo factory reset)", fin == "OK", (data, fin))
+            kept, dur, good = e_watch(ctx, st, "M3", 25, r17)
+            m3, span3 = e_mean(kept)
+            scd(s, "stop", timeout=5.0)
+            if m3 is None:
+                chk(r17, "M3 calcolabile", False, len(kept))
+                return
+            st["m3"] = m3
+            lim = abs(st["delta"]) / 2.0
+            chk(r17, "correzione FRC cancellata (|M3-M0| < |DELTA|/2)", abs(m3 - st["m0"]) < lim,
+                "M0 %.1f, M3 %.1f, |d| %.1f, soglia %.0f" % (st["m0"], m3, abs(m3 - st["m0"]), lim))
+            ev(r17, "M3 %.1f vs M0 %.1f" % (m3, st["m0"]))
+            return
+        except (serial.SerialException, OSError) as e:
+            plog("  factory reset / M3: porta persa: %s" % e)
+            if st.get("fr") or attempt == 1 or not recover(ctx):
+                chk(r17, "factory reset / M3: porta persa", False, str(e))
+                return
+
+
+def phase_e(ctx):
+    st = {"persisted": False, "fr": False, "t0": time.time(), "csv": None}
+    path = ctx.get("csv_e")
+    if path:
+        os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+        st["csv"] = open(path, "w", encoding="utf-8", newline="\n")
+        st["csv"].write("passo,t_s,co2_ppm,temp_c,rh_pct\n")
+        st["csv"].flush()
+    try:
+        e_body(ctx, st)
+    finally:
+        try:
+            if st["persisted"]:
+                if ctx["s"]:
+                    e_factory(ctx, st)
+                else:
+                    plog("  porta non disponibile: EEPROM del sensore da riportare a mano al factory reset "
+                         "(altitude 100 persistita, FRC applicata)")
+                    chk("REQ-001-17", "factory reset eseguito", False, "porta non disponibile: farlo a mano")
+            r16 = "REQ-001-16"
+
+            def zero(x):
+                return x is not None and x["nack"] == 0 and x["timeout"] == 0 and x["crc_errors"] == 0
+            chk(r16, "scd stats prima del power cycle: nack=0 timeout=0 crc_errors=0", zero(st.get("stats_pre")),
+                st.get("stats_pre"))
+            chk(r16, "scd stats dopo il power cycle: nack=0 timeout=0 crc_errors=0", zero(st.get("stats_post")),
+                st.get("stats_post"))
+            ev(r16, "stats prima %s, dopo %s" % (st.get("stats_pre"), st.get("stats_post")))
+            summ = "valori: " + ", ".join("%s=%s" % (n, "%.1f" % st[k] if k in st else "n/d")
+                                          for n, k in (("M0", "m0"), ("M1", "m1"), ("M2", "m2"), ("M3", "m3")))
+            summ += "; DELTA=%s; target FRC=%s; correction_ppm=%s; Q-13=%s" % (
+                st.get("delta", "n/d"), st.get("target", "n/d"), st.get("corr", "n/d"), st.get("q13", "n/d"))
+            plog("  " + summ)
+            CUR.extra.append(summ[0].upper() + summ[1:] + ".")
+            if path:
+                try:
+                    rel = os.path.relpath(path, ROOT).replace("\\", "/")
+                except ValueError:
+                    rel = path
+                CUR.extra.append("Dati: `%s` (`passo,t_s,co2_ppm,temp_c,rh_pct`)." % rel)
+        finally:
+            if st["csv"]:
+                st["csv"].close()
+
+
+PHASES = {"A": phase_a, "B": phase_b, "C": phase_c, "D": phase_d, "E": phase_e}
 
 
 # ------------------------------------------------------------------------------------------ report
@@ -687,7 +1034,7 @@ def write_report(path, done, ctx, today, cmd):
         m = re.search(r"^- Eseguita: (.*)$", body, re.M)
         if m:
             head.append("- Fase %s: %s" % (n, m.group(1)))
-        for m in re.finditer(r"^\| ((?:REQ-001-\d+)|stats) \| (PASS|FAIL|MANUAL) \|", body, re.M):
+        for m in re.finditer(r"^\| ((?:REQ-001-\d+)|stats|Q-13) \| (PASS|FAIL|MANUAL) \|", body, re.M):
             summ.append("| %s | %s | %s |" % (m.group(1), n, m.group(2)))
     text = """---
 titolo: Report HIL spec 001 del %(today)s
@@ -721,23 +1068,32 @@ Ogni sezione contiene solo l'ultima esecuzione della fase.
 def main():
     global CUR
     ap = argparse.ArgumentParser()
-    ap.add_argument("--phases", default="A,B,C", help="fasi da eseguire, es. A,B,C (D: soak; E non implementata)")
+    ap.add_argument("--phases", default="A,B,C", help="fasi da eseguire, es. A,B,C (D: soak; E: EEPROM/FRC, solo da sola "
+                    "con --interactive e --confirm-eeprom)")
     ap.add_argument("--interactive", action="store_true", help="abilita la prova del respiro (fase B)")
     ap.add_argument("--soak-min", type=int, default=30, help="durata della fase D in minuti (default 30)")
+    ap.add_argument("--confirm-eeprom", action="store_true",
+                    help="fase E: conferma che scrive la EEPROM del sensore (persist, FRC, factory reset)")
+    ap.add_argument("--csv-e", help="CSV della fase E (default kb/tests/data/001-fase-e-<data>.csv; con --no-report nessuno)")
     ap.add_argument("--port")
     ap.add_argument("--report", help="percorso del report (default kb/tests/001-hil-report-<data>.md)")
     ap.add_argument("--no-report", action="store_true")
     ap.add_argument("--csv", help="CSV della fase D (default kb/tests/data/001-fase-d-<data>.csv; con --no-report nessuno)")
     a = ap.parse_args()
     phases = [p.strip().upper() for p in a.phases.split(",") if p.strip()]
-    if "E" in phases:
-        print("fase E: richiede l'utente (T5), non implementata")
-        return 2
     bad = [p for p in phases if p not in PHASES]
     if bad or not phases:
         print("fasi non valide: %s" % bad)
         return 2
     phases = sorted(set(phases))
+    if "E" in phases:
+        if phases != ["E"]:
+            print("ERRORE: la fase E scrive la EEPROM del sensore e va eseguita da sola (--phases E)")
+            return 2
+        if not (a.interactive and a.confirm_eeprom):
+            print("ERRORE: la fase E richiede --interactive (power cycle USB, utente presente) e --confirm-eeprom "
+                  "(persist, FRC e factory reset scrivono la EEPROM del sensore)")
+            return 2
     port = a.port or sc.find_port()
     if not port:
         print("FAIL: nessuna porta 303A")
@@ -749,7 +1105,8 @@ def main():
               "'python -m esptool --chip esp32s2 -p %s --after hard-reset chip-id')" % port)
         return 2
     csv_path = a.csv or (None if a.no_report else os.path.join(ROOT, "kb", "tests", "data", "001-fase-d-%s.csv" % today))
-    ctx = {"s": s, "port": port, "fw": "n/d", "interactive": a.interactive, "soak_min": a.soak_min,
+    csv_e = a.csv_e or (None if a.no_report else os.path.join(ROOT, "kb", "tests", "data", "001-fase-e-%s.csv" % today))
+    ctx = {"s": s, "port": port, "csv_e": csv_e, "fw": "n/d", "interactive": a.interactive, "soak_min": a.soak_min,
            "csv_path": csv_path, "serial": None}
     cmd = "python -P tools/hil/hil_001.py " + " ".join(sys.argv[1:])
 

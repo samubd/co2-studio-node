@@ -8,7 +8,7 @@ stato: bozza
 
 # ADR-0005 — Calibrazione e reset della configurazione
 
-- **Stato della decisione:** accettata (utente, 2026-12-03). Chiude Q-08 e Q-12; decide Q-06 e Q-13 in attesa delle verifiche del bring-up.
+- **Stato della decisione:** accettata (utente, 2026-12-03). Chiude Q-08 e Q-12; decide Q-06 e Q-13, verificate nel bring-up del 2026-12-03.
 - **Modifica:** [ADR-0003](0003-configurazione-v1-senza-web-ui.md) §4 (eccezione su `persist_settings`); specifica §4.2 (factory reset da pulsante).
 
 ## Decisione
@@ -33,6 +33,7 @@ stato: bozza
   `persist_settings` **subito dopo una FRC riuscita**. È l'unica eccezione alla regola "mai `persist_settings`"
   dell'ADR-0003: pochi eventi l'anno, impatto trascurabile sui ~2000 cicli EEPROM.
 - Se la correzione è già persistente, nessuna eccezione.
+- **Esito (2026-12-03):** persistente (fase E, [report](../tests/001-hil-report-2026-12-03-fase-e.md)): la correzione resta dopo un power cycle senza `persist_settings` e il factory reset la cancella. Vale il secondo caso: **nessuna eccezione**, il firmware non chiama mai `persist_settings` dopo la FRC.
 
 ### Reset della configurazione dal pulsante (Q-12)
 
