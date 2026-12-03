@@ -48,6 +48,12 @@ Non si cancellano: EEPROM del sensore, firmware, core dump. Tenendo premuto BOOT
 la board entra in download mode: è il comportamento dell'hardware (GPIO0 è un pin di strapping), non del
 firmware.
 
+Note di implementazione (dal bring-up, spec 000 T5):
+
+- GPIO0 sulla S2 mini non ha un pull-up efficace: il firmware abilita quello interno (`board_button_init()`).
+- Serve un **debounce**: lettura periodica (es. ogni 10–20 ms) e cambio di stato solo dopo alcune letture
+  uguali consecutive, così un rimbalzo all'inizio o alla fine della pressione non falsa il conteggio dei secondi.
+
 Distinto dal [factory reset del sensore](../scd41/eeprom-e-persistenza.md) (`cmd/sensor_factory_reset`),
 che agisce sull'SCD41.
 

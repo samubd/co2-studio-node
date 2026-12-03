@@ -146,3 +146,12 @@ pull-up interno; dopo `reboot` la USB non ri-enumera (stessa COM, ~3 s); hook de
 board; i log del bootloader escono senza `#` (gli script si risincronizzano con `ping`). Pagine:
 [S2 mini](hardware/wemos-s2-mini.md), [CLI](firmware/cli-protocollo.md),
 [struttura](firmware/struttura-progetto.md), [esiti spec 000](tests/000-ambiente-e-board.md).
+
+## [2026-12-03] test | Spec 000 T6: bus I2C, SCD41 trovato
+T6 PASS. Componente `i2c_bus` (driver `i2c_master`, SDA 33 / SCL 35, 100 kHz di default) con `i2c scan` e
+`i2c freq`; `board_button_init()` spostata in `board.c`. Test host 31/31; `tools/hil/t6_check.py` 13/13:
+20/20 scan a 100 kHz e 20/20 a 400 kHz trovano solo `0x62`, ~19 ms ciascuna. Trovati: timeout di probe da
+10 ms = 1 tick FreeRTOS (scan fallite all'85%) → 30 ms; in IDF v6.1.1 la probe gira sempre a 100 kHz;
+la frequenza è per device. Pagine: [bus I2C](firmware/i2c.md), [CLI](firmware/cli-protocollo.md),
+[modulo SCD41](hardware/modulo-scd41-tenstar.md), [esiti spec 000](tests/000-ambiente-e-board.md);
+nota sul debounce del pulsante in [sicurezza](firmware/sicurezza.md).

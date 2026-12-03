@@ -3,7 +3,6 @@
 #include "board_led_args.h"
 
 #include "cli.h"
-#include "driver/gpio.h"
 #include "esp_timer.h"
 
 static esp_timer_handle_t s_blink_timer;
@@ -70,18 +69,6 @@ esp_err_t board_cli_register(void)
 {
     const esp_timer_create_args_t targs = { .callback = blink_cb, .name = "led_blink" };
     esp_err_t err = esp_timer_create(&targs, &s_blink_timer);
-    if (err != ESP_OK) {
-        return err;
-    }
-    /* ingresso con pull-up interno: sulla S2 mini senza pull-up GPIO0 galleggia e legge "premuto" (T5) */
-    const gpio_config_t btn = {
-        .pin_bit_mask = 1ULL << BOARD_PIN_BUTTON,
-        .mode = GPIO_MODE_INPUT,
-        .pull_up_en = GPIO_PULLUP_ENABLE,
-        .pull_down_en = GPIO_PULLDOWN_DISABLE,
-        .intr_type = GPIO_INTR_DISABLE,
-    };
-    err = gpio_config(&btn);
     if (err != ESP_OK) {
         return err;
     }

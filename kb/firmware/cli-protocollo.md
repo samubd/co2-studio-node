@@ -26,11 +26,11 @@ Componente `firmware/components/cli/` (T4 della [spec 000](../../specs/000-ambie
 | 1 | `unknown_command` | nome del comando non registrato |
 | 2 | `invalid_arguments` | numero o valore degli argomenti non valido (anche altri errori interni di `esp_console`) |
 | 3 | `line_too_long` | riga oltre 128 caratteri: si scarta fino al newline e si risponde **una sola volta** |
-| 10+ | scelto dal componente | errori hardware (nessuno per ora; es. 10 = errore I2C, T6) |
+| 10+ | scelto dal componente | errori hardware (`10` = errore I2C: `ERR 10 i2c_error`, T6) |
 
 Comandi presenti: `help` (`cmd=<nome>` per ogni comando in ordine di registrazione, poi `OK`) e `ping` (`OK`)
-(T4); `info`, `led`, `button`, `reboot` (T5, sotto). Con argomenti errati o in più tutti rispondono
-`ERR 2 invalid_arguments`. Gli altri comandi arrivano in T6.
+(T4); `info`, `led`, `button`, `reboot` (T5, sotto); `i2c` (T6, sotto). Con argomenti errati o in più tutti rispondono
+`ERR 2 invalid_arguments`.
 
 ## Comandi di T5
 
@@ -52,6 +52,15 @@ Il LED parte in blink 500 ms (registrazione di `led`) ed è poi comandato solo d
 `board_cli.c`). Codice: `led`/`button` in `components/board/board_cli.c` (parsing puro in `board_led_args.c`),
 `info`/`reboot` in `components/sysinfo/` (formattazione pura in `sysinfo_fmt.c`); entrambi testati sul PC.
 Sulla board: `tools/hil/t5_check.py` (automatico) e `tools/hil/t5_manual.py` (LED e pulsante, con l'utente).
+
+## Comando di T6
+
+| Comando | Risposta | Note |
+| :--- | :--- | :--- |
+| `i2c scan` | `addr=0x..` per ogni dispositivo, `count=<n>`, `elapsed_ms=<t>`, `OK` | indirizzi 0x08…0x77; errore del bus → `ERR 10 i2c_error` |
+| `i2c freq <hz>` | `freq=<hz>`, `OK` | solo 100000 e 400000; altro → `ERR 2` |
+
+Dettagli, API e risultati: [bus I2C](i2c.md). Sulla board: `tools/hil/t6_check.py`.
 
 ## Architettura
 

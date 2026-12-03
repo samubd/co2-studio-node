@@ -57,6 +57,7 @@ rappresentano la specifica vigente.
 - [Toolchain](firmware/toolchain.md): ESP-IDF v6.1 in WSL2 + esptool su Windows, date di supporto, `tools/idf.ps1` e `tools/flash.ps1`, limite dei job, tempi di build.
 - [Struttura del progetto firmware](firmware/struttura-progetto.md): cartelle `firmware/components` e `firmware/bringup`, sdkconfig.defaults, tabella delle partizioni (OTA + coredump).
 - [CLI su USB CDC — protocollo](firmware/cli-protocollo.md): formato OK/ERR, codici 1/2/3/10+, API `cli_register`, hook dei log, lettura bloccante, buffer RX da 512 byte.
+- [Bus I2C](firmware/i2c.md): componente `i2c_bus` (SDA 33, SCL 35, 100/400 kHz), API per il driver SCD41 (frequenza per device), comandi `i2c scan`/`freq`, timeout di probe 30 ms (tick FreeRTOS da 10 ms), risultati con l'SCD41.
 - [Test unitari sul PC](firmware/test-unitari.md): progetto `test_host` (target linux, `--preview`) con Unity, comandi in WSL, tempi, come aggiungere test.
 - [Build e flash](firmware/build-e-flash.md): comandi `tools/idf.ps1` / `tools/flash.ps1`, opzioni di reset dopo il flash, tempi misurati.
 

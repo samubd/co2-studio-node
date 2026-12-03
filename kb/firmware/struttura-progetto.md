@@ -13,9 +13,10 @@ Creata in T2 della [spec 000](../../specs/000-ambiente-e-board/design.md). Toolc
 ```text
 firmware/
   components/board/          board.c, board_cli.c (led, button), board_led_args.c (puro), include/board*.h
+  components/i2c_bus/        i2c_bus.c (bus, probe), i2c_cli.c (i2c scan|freq), i2c_scan.c (puro), include/i2c_bus.h, include/i2c_scan.h
   components/sysinfo/        sysinfo.c (info, reboot), sysinfo_fmt.c (puro), include/sysinfo*.h
   components/cli/            cli.c, cli_line.c, cli_port.c (solo hardware), include/cli.h, include/cli_line.h
-  test_host/                 progetto IDF (target linux) con i test Unity: main/test_main.c, main/test_cli.c, main/test_board.c
+  test_host/                 progetto IDF (target linux) con i test Unity: main/test_main.c, main/test_cli.c, main/test_board.c, main/test_i2c.c
   bringup/                   progetto IDF del firmware di test
     CMakeLists.txt  version.txt  sdkconfig.defaults  partitions.csv
     main/main.c  main/CMakeLists.txt
@@ -43,6 +44,12 @@ PRIV_REQUIRES ...)`) e, nel `main/CMakeLists.txt` del progetto, il nome in `PRIV
 anche sul PC). `sysinfo` (T5): `info`, `reboot` e `sysinfo_fmt.c` (MAC, nomi di `reset_reason`). Su target `linux` i
 due componenti compilano solo i file puri (`if(NOT CONFIG_IDF_TARGET_LINUX)` nel `CMakeLists.txt`), come `cli`.
 Comandi: [CLI](cli-protocollo.md).
+
+`board` (T6): `board_button_init()` (GPIO0 ingresso con pull-up interno) sta in `board.c` ed è chiamata da `app_main`,
+non più da `board_cli_register()`: il firmware di produzione usa il pulsante anche senza CLI (reset da pulsante,
+[ADR-0005](../decisions/0005-calibrazione-e-reset.md)). `i2c_bus` (T6): bus I2C, comando `i2c` e logica pura in
+`i2c_scan.c` (compilata anche sul PC); il `main/CMakeLists.txt` del bring-up lo richiede in `PRIV_REQUIRES`.
+Vedi [bus I2C](i2c.md).
 
 ## Versione del firmware
 

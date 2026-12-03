@@ -48,6 +48,11 @@ Stato `bozza` perché la pagina mescola fatti da foto e deduzioni.
    A 400 kHz il limite è al bordo con cavi di ~20 cm più le capacità dei pin. Il default a 100 kHz va
    bene; a 400 kHz potrebbero servire pull-up esterne più forti (4,7 kΩ o 2,2 kΩ in parallelo). Lo
    verificherà la T6 della spec 000.
+
+   **Esito reale (T6, 2026-12-03):** con il cablaggio attuale (pull-up da 10 kΩ del modulo + interne di riserva)
+   20 scan consecutive a 400 kHz trovano `0x62` senza errori (20/20), come a 100 kHz. La probe di IDF gira sempre a
+   100 kHz, quindi ogni indirizzo trovato è riconfermato a 400 kHz (indirizzo + W). Prova di solo indirizzo, tempo di
+   salita non misurato: nessuna pull-up esterna necessaria per ora. Dettagli: [bus I2C](../firmware/i2c.md).
 4. **Il picco di 205 mA del sensore pesa direttamente sul 3V3 della board** (ME6211), perché il modulo
    non ha regolatore. Budget in [alimentazione](alimentazione.md). C1 ha valore ignoto: resta valido il
    consiglio di aggiungere 100 µF fra VCC e GND del modulo se i test mostrano errori.
