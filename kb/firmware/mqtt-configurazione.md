@@ -1,7 +1,7 @@
 ---
 titolo: Firmware — configurazione dei parametri via MQTT
 tag: [firmware, mqtt, configurazione]
-fonti: [decisions/0003-configurazione-v1-senza-web-ui.md, decisions/0004-telemetria-media-qos0.md]
+fonti: [decisions/0003-configurazione-v1-senza-web-ui.md, decisions/0004-telemetria-media-qos0.md, decisions/0005-calibrazione-e-reset.md]
 aggiornato: 2026-12-03
 stato: bozza
 ---
@@ -32,13 +32,15 @@ non dalla Web UI.
 | `temp_offset_c` | [temperature offset](../scd41/compensazione-temperatura-e-pressione.md) | consigliato 0–20 °C |
 | `altitude_m` | [altitudine](../scd41/compensazione-temperatura-e-pressione.md) | 0–3000 m |
 | `asc_enabled` | [ASC](../scd41/calibrazione-asc.md) | booleano |
-| `asc_target_ppm` | [ASC target](../scd41/calibrazione-asc.md): solo se il comando è supportato | in attesa di Q-06 |
+| `asc_target_ppm` | [ASC target](../scd41/calibrazione-asc.md): solo se REQ-001-19 conferma il supporto del comando | default 420 ppm (condizionata, Q-06) |
 | `publish_interval_s` | intervallo di pubblicazione ([telemetria](mqtt-telemetria.md)) | default 300 s; multiplo della cadenza del sensore (30 s o 5 s) |
 | `ha_discovery` | [Home Assistant discovery](home-assistant-discovery.md) | booleano |
 
 `retain_telemetry` è stata **eliminata** ([ADR-0004](../decisions/0004-telemetria-media-qos0.md)): la
 telemetria non ha retain. Altri range e default definitivi: nella spec del firmware di produzione.
-`asc_target_ppm` dipende da Q-06 in [domande aperte](../domande-aperte.md).
+`asc_target_ppm` è condizionata all'esito del test (Q-06 in [domande aperte](../domande-aperte.md),
+[ADR-0005](../decisions/0005-calibrazione-e-reset.md)). I periodi ASC (44 h / 156 h) **non** sono esposti
+via MQTT: si cambiano solo dalla CLI USB.
 
 Se `<base_topic>/config` debba essere retained o no: vedi Q-14 in [domande aperte](../domande-aperte.md).
 

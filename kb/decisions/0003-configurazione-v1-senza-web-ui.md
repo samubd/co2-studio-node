@@ -10,6 +10,8 @@ stato: bozza
 
 - **Stato della decisione:** accettata (utente, 2026-12-03).
 - **Modifica la specifica:** §4.3 (`AP_CONFIG_MODE`), §4.5 (Web UI e API REST), parte di §4.6.
+- **Modificata da:** [ADR-0004](0004-telemetria-media-qos0.md) (`retain_telemetry` eliminato) e
+  [ADR-0005](0005-calibrazione-e-reset.md) (eccezione su `persist_settings` dopo la FRC, reset da pulsante).
 
 ## Contesto
 

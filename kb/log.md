@@ -83,3 +83,12 @@ Q-06, Q-08, Q-12, Q-13; nuova Q-14 sui topic retained. Pagine toccate:
 [MQTT configurazione](firmware/mqtt-configurazione.md), [provisioning USB](firmware/provisioning-usb.md),
 [modalità di misura](scd41/modalita-di-misura.md), [calibrazione ASC](scd41/calibrazione-asc.md),
 [index.md](index.md).
+
+## [2026-12-03] decisione | ADR-0005 calibrazione e reset
+Confermate le proposte dell'utente ([ADR-0005](decisions/0005-calibrazione-e-reset.md)): ASC attiva con i
+periodi di default, reset della configurazione dal pulsante BOOT. `asc_target_ppm` (default 420) e
+`persist_settings` dopo la FRC restano condizionati al bring-up. Chiuse Q-08 e Q-12; Q-06 e Q-13 restano
+aperte "in attesa di verifica"; Q-04 integrata. Pagine toccate: [domande aperte](domande-aperte.md),
+[calibrazione ASC](scd41/calibrazione-asc.md), [FRC](scd41/forced-recalibration.md),
+[EEPROM](scd41/eeprom-e-persistenza.md), [MQTT configurazione](firmware/mqtt-configurazione.md),
+[sicurezza](firmware/sicurezza.md), [index.md](index.md).

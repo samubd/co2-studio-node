@@ -65,6 +65,7 @@ rappresentano la specifica vigente.
 - [ADR-0002 — Framework ESP-IDF nativo](decisions/0002-framework-esp-idf-nativo.md): ESP-IDF al posto di PlatformIO + Arduino, con il confronto fra le due opzioni.
 - [ADR-0003 — Configurazione v1 senza Web UI](decisions/0003-configurazione-v1-senza-web-ui.md): provisioning via USB da file TOML, parametri via MQTT set, niente AP né Web UI in v1.
 - [ADR-0004 — Telemetria media QoS 0](decisions/0004-telemetria-media-qos0.md): telemetria: media ogni 5 min, QoS 0 senza retain; v1 solo periodic/low power.
+- [ADR-0005 — Calibrazione e reset](decisions/0005-calibrazione-e-reset.md): ASC attiva con i default, target 420 ppm e persistenza FRC condizionati al bring-up, reset della configurazione dal pulsante BOOT.
 
 ## Test
 

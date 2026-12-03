@@ -1,7 +1,7 @@
 ---
 titolo: SCD41 — EEPROM e persistenza
 tag: [scd41, eeprom]
-fonti: [raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §2.4, raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §3.6, https://github.com/Sensirion/embedded-i2c-scd4x, https://cdn.sparkfun.com/assets/9/7/5/7/0/Sensirion_SCD4x_Datasheet.pdf]
+fonti: [raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §2.4, raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §3.6, decisions/0005-calibrazione-e-reset.md, https://github.com/Sensirion/embedded-i2c-scd4x, https://cdn.sparkfun.com/assets/9/7/5/7/0/Sensirion_SCD4x_Datasheet.pdf]
 aggiornato: 2026-12-03
 stato: bozza
 ---
@@ -16,6 +16,10 @@ I comandi di configurazione modificano **solo la RAM volatile** del sensore.
 - Limite di circa 2000 cicli di scrittura.
 - **Vincolo firmware:** non chiamarlo mai al boot, ma solo su esplicita modifica dell'utente.
 - Attesa dopo il comando: 800 ms (§3.6, test di bring-up).
+- **Eccezione condizionata** ([ADR-0005](../decisions/0005-calibrazione-e-reset.md)): se il bring-up
+  (fase E) mostra che la correzione della [FRC](forced-recalibration.md) è volatile, il firmware chiama
+  `persist_settings` subito dopo una FRC riuscita. Unica deroga alla regola "mai `persist_settings`"
+  dell'ADR-0003 (Q-13 in [domande aperte](../domande-aperte.md)).
 
 ## `reinit`
 

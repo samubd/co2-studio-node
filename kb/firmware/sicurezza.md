@@ -1,7 +1,7 @@
 ---
 titolo: Firmware — sicurezza
 tag: [firmware, sicurezza, ota, nvs]
-fonti: [raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §4.5, raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §4.6, decisions/0003-configurazione-v1-senza-web-ui.md]
+fonti: [raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §4.5, raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §4.6, decisions/0003-configurazione-v1-senza-web-ui.md, decisions/0005-calibrazione-e-reset.md]
 aggiornato: 2026-12-03
 stato: bozza
 ---
@@ -34,9 +34,22 @@ flash via USB resta sempre possibile. Lo stack prevede supporto OTA dual-partiti
 
 ## Factory reset NVS
 
-Solo con il pulsante (> 5 s) o via USB; non via MQTT. Distinto dal
-[factory reset del sensore](../scd41/eeprom-e-persistenza.md) (`cmd/sensor_factory_reset`), che agisce
-sull'SCD41. Cosa venga cancellato nel dettaglio non è indicato.
+Solo con il pulsante o via USB (`config reset --confirm`); non via MQTT
+([ADR-0005](../decisions/0005-calibrazione-e-reset.md)). Pulsante BOOT (GPIO0), premuto **a scheda accesa**:
+
+| Pressione | Effetto |
+| :--- | :--- |
+| < 5 s | ignorata in v1 |
+| ≥ 5 s | il LED lampeggia veloce: "rilascia per resettare" |
+| rilascio fra 5 e 15 s | cancella il namespace di configurazione in NVS (Wi-Fi, MQTT, parametri del sensore); se connesso, cancella i propri topic retained; riavvio in `UNPROVISIONED` |
+| > 15 s | annullato (pressione accidentale), il LED torna normale |
+
+Non si cancellano: EEPROM del sensore, firmware, core dump. Tenendo premuto BOOT mentre si collega la USB
+la board entra in download mode: è il comportamento dell'hardware (GPIO0 è un pin di strapping), non del
+firmware.
+
+Distinto dal [factory reset del sensore](../scd41/eeprom-e-persistenza.md) (`cmd/sensor_factory_reset`),
+che agisce sull'SCD41.
 
 ## Fonti
 

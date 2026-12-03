@@ -1,7 +1,7 @@
 ---
 titolo: SCD41 — calibrazione automatica (ASC)
 tag: [scd41, calibrazione, asc]
-fonti: [raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §2.4, https://github.com/Sensirion/embedded-i2c-scd4x, https://cdn.sparkfun.com/assets/9/7/5/7/0/Sensirion_SCD4x_Datasheet.pdf]
+fonti: [raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §2.4, decisions/0005-calibrazione-e-reset.md, https://github.com/Sensirion/embedded-i2c-scd4x, https://cdn.sparkfun.com/assets/9/7/5/7/0/Sensirion_SCD4x_Datasheet.pdf]
 aggiornato: 2026-12-03
 stato: bozza
 ---
@@ -33,9 +33,20 @@ L'**Automatic Self-Calibration** è attiva di default.
 Il comando imposta il valore di CO₂ che l'ASC considera "aria fresca" (default 400 ppm). L'aria esterna oggi
 è ~420–430 ppm, quindi un target di 420 renderebbe l'ASC più accurata.
 
-**Verifica:** REQ-001-19 della spec 001 (test ACK + set/get, solo RAM). La decisione su `asc_target_ppm` in
-MQTT è Q-06; sulla relazione fra "una volta a settimana" e i periodi di 44 h / 156 h c'è una proposta in Q-08
-([domande aperte](../domande-aperte.md)).
+**Verifica:** REQ-001-19 della spec 001 (test ACK + set/get, solo RAM).
+
+## Decisioni ([ADR-0005](../decisions/0005-calibrazione-e-reset.md))
+
+- ASC **attiva** con i periodi di default: 44 h (prima calibrazione dopo l'avvio) e 156 h (~6,5 giorni, il
+  "una volta a settimana" della specifica). Chiude Q-08.
+- Via MQTT si espone solo `asc_enabled` ([MQTT configurazione](../firmware/mqtt-configurazione.md)); i
+  periodi si cambiano solo dalla CLI USB.
+- Se lo studio non vede aria esterna per una settimana intera: ASC disattivata e FRC periodiche
+  ([FRC](forced-recalibration.md)).
+- **ASC target (Q-06), condizionata al test:** se REQ-001-19 conferma che il sensore supporta il comando
+  (`0x243A` / `0x233F`), si aggiunge la chiave `asc_target_ppm` a `<base_topic>/set` con default **420 ppm**.
+  Altrimenti la chiave non esiste e l'ASC usa il riferimento interno (400 ppm). Q-06 resta in
+  [domande aperte](../domande-aperte.md).
 
 ## Comandi per target e periodi (driver [D])
 
