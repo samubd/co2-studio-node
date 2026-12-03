@@ -258,3 +258,6 @@ SSID, host MQTT e rete. Pagine: [report](tests/002-hil-report-2026-12-03.md), [t
 
 ## [2026-12-03] fix | Scelta dell'AP più forte, factory reset da CLI, riferimento FRC
 Wi-Fi: scelta dell'AP più forte (`WIFI_ALL_CHANNEL_SCAN` + `BY_SIGNAL`), RSSI -44…-46 dBm su 5 riavvii (prima -48…-84); comando `sensor factory_reset --confirm` (non eseguito sulla board); riferimento FRC di `hil_002` = ultima lettura istantanea. Pagine: [Wi-Fi con mesh](troubleshooting/wifi-ap-lontano-con-mesh.md), [misura](firmware/misura.md), [test HIL 002](firmware/test-hil-002.md).
+
+## [2026-12-03] test | Spec 002 T6: REQ-002-09 ripetuto, PASS
+Con il consenso dell'utente: `sensor factory_reset --confirm` (annulla la correzione FRC sbagliata di +247 ppm), poi `hil_002.py --phases A --steps FRC` con riferimento = lettura istantanea → `correction_ppm=16`, PASS. Fase A: 12/12. [report](tests/002-hil-report-2026-12-03.md)
