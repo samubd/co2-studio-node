@@ -8,3 +8,37 @@ Copiata senza modifiche dal Google Drive dell'utente (file originale
 effettivo è il Wemos S2 mini (ESP32-S2), vedi [CLAUDE.md](../CLAUDE.md). Pagine tematiche non ancora
 derivate. Pagine toccate: [raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md](raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md),
 [index.md](index.md).
+
+## [2026-12-03] ingest | Scomposizione della specifica in pagine tematiche
+Le sezioni §1, §2, §3.5, §3.6 e §4.1, §4.3–§4.6 della specifica sono state scomposte in pagine tematiche
+(stato `bozza`; codici hex dei comandi e tempi da completare dal datasheet). Restano fuori §2.5, §3 (Step 0)
+e §4.2. Cartelle create: [scd41/](scd41/panoramica.md), [firmware/](firmware/principi-architetturali.md).
+
+## [2026-12-03] ingest | Board Wemos S2 mini, codici comandi SCD41 e librerie Sensirion
+Acquisiti fatti verificati da documentazione Wemos, Espressif, PlatformIO e dai driver Sensirion (C e
+Arduino). Creata la cartella [hardware/](hardware/wemos-s2-mini.md) e le pagine
+[conversioni](scd41/conversioni.md) e [libreria Arduino](scd41/libreria-arduino.md). Completato il
+[catalogo comandi](scd41/comandi.md) con codici hex e attese (discrepanze: `wake_up` 30 ms contro 20 ms,
+FRC 400 ms, `reinit` 30 ms). Aggiornate le pagine SCD41 su modalità, power management, EEPROM, ASC e FRC.
+Chiuse Q-06 e Q-11 in [domande-aperte.md](domande-aperte.md).
+
+## [2026-12-03] decisione | ADR-0001 target Wemos S2 mini
+Decisa l'adozione del Wemos S2 mini (ESP32-S2) al posto dell'ESP32-S3 della specifica, con le differenze
+su CPU, memoria, alimentazione, USB, pin e livelli I2C. Vedi
+[ADR-0001](decisions/0001-target-wemos-s2-mini.md).
+
+## [2026-12-03] spec | Spec 000 (requisiti, design, task) e requisiti 001
+Scritte la spec 000 ([requisiti](../specs/000-ambiente-e-board/requirements.md)) e i requisiti della spec
+001 ([requisiti](../specs/001-bring-up-scd41/requirements.md)). In attesa di approvazione.
+
+## [2026-12-03] ingest | Verifica sui datasheet primari
+Verificati sui datasheet SCD4x v1.5 (copia SparkFun), ESP32-S2 v1.9 e ME6211 V20 correnti, tempi,
+CRC, livelli I2C, pin di strapping e limiti del regolatore. Il comando ASC target risulta assente dal
+datasheet v1.5: Q-06 torna fra le aperte. Pagine aggiornate: [comandi](scd41/comandi.md),
+[power management](scd41/power-management.md), [alimentazione e consumi](scd41/alimentazione-e-consumi.md),
+[CRC-8](scd41/crc8.md), [conversioni](scd41/conversioni.md), [modalità di misura](scd41/modalita-di-misura.md),
+[calibrazione ASC](scd41/calibrazione-asc.md), [EEPROM](scd41/eeprom-e-persistenza.md),
+[FRC](scd41/forced-recalibration.md), [interfaccia I2C](scd41/interfaccia-i2c.md),
+[alimentazione hardware](hardware/alimentazione.md), [cablaggio SCD41](hardware/cablaggio-scd41.md),
+[Wemos S2 mini](hardware/wemos-s2-mini.md), [pinout](hardware/pinout.md),
+[domande aperte](domande-aperte.md).

@@ -10,19 +10,52 @@ Catalogo di tutte le pagine della KB. Convenzioni in [README.md](README.md), cro
 
 ## Hardware
 
-_(nessuna pagina)_
+- [Wemos S2 mini](hardware/wemos-s2-mini.md): scheda tecnica della board (chip, regolatore, LED, pulsanti).
+- [Pinout](hardware/pinout.md): pin Arduino, pin da evitare, assegnazione proposta per il progetto.
+- [Alimentazione](hardware/alimentazione.md): percorso USB → ME6211C33 → 3V3, rischio di picco e mitigazioni.
+- [Cablaggio SCD41](hardware/cablaggio-scd41.md): I2C a 100 kHz, pull-up, condensatori, collegamenti.
+- [Meccanica e posizionamento](hardware/meccanica-e-posizionamento.md): disaccoppiamento termico e posizione del sensore.
+- [USB e download mode](hardware/usb-e-download-mode.md): USB nativa, VID:PID, procedura di download manuale.
 
 ## Sensore SCD41
 
-_(nessuna pagina)_
+- [Panoramica](scd41/panoramica.md): principio di funzionamento fotoacustico NDIR e mappa delle pagine SCD41.
+- [Specifiche metrologiche](scd41/specifiche-metrologiche.md): range, accuratezza, tempi di risposta, T/RH, vita utile.
+- [Interfaccia I2C](scd41/interfaccia-i2c.md): indirizzo `0x62`, 400 kHz max, word da 16 bit.
+- [CRC-8](scd41/crc8.md): polinomio `0x31`, init `0xFF`, su ogni word.
+- [Alimentazione e consumi](scd41/alimentazione-e-consumi.md): tensioni, picco ~205 mA, consumi medi, disaccoppiamento.
+- [Modalità di misura](scd41/modalita-di-misura.md): periodic, low power, single shot; scarto prima lettura.
+- [Calibrazione ASC](scd41/calibrazione-asc.md): auto-calibrazione, periodi 44 h / 156 h, target 400 ppm.
+- [Forced Recalibration](scd41/forced-recalibration.md): FRC, sequenza obbligatoria, comando remoto e wizard.
+- [Compensazione temperatura e pressione](scd41/compensazione-temperatura-e-pressione.md): offset, altitudine, pressione ambiente.
+- [EEPROM e persistenza](scd41/eeprom-e-persistenza.md): `persist_settings`, `reinit`, factory reset.
+- [Power management](scd41/power-management.md): `power_down` / `wake_up`.
+- [Catalogo comandi](scd41/comandi.md): tutti i comandi con codici hex, attese del driver e discrepanze con la specifica.
+- [Conversioni](scd41/conversioni.md): formule raw → ppm/°C/%RH e range dei parametri.
+- [Libreria Arduino](scd41/libreria-arduino.md): libreria Sensirion v1.1.0, metodi e mappatura sui comandi.
 
 ## Firmware
 
-_(nessuna pagina)_
+- [Principi architetturali](firmware/principi-architetturali.md): puro trasduttore, nessuna logica decisionale, gestione locale.
+- [Stack tecnologico](firmware/stack-tecnologico.md): C/C++ con ESP-IDF o Arduino/PlatformIO, motivazioni.
+- [Macchina a stati](firmware/macchina-a-stati.md): INIT, WIFI_CONNECTING, AP_CONFIG_MODE, RUNNING con diagramma.
+- [Wi-Fi e provisioning](firmware/wifi-e-provisioning.md): SoftAP, captive portal, timeout 10 min, backoff, mDNS.
+- [MQTT telemetria](firmware/mqtt-telemetria.md): base topic, status + LWT, payload JSON di telemetria.
+- [MQTT comandi](firmware/mqtt-comandi.md): topic `cmd/ambient_pressure` e `cmd/frc`.
+- [Home Assistant discovery](firmware/home-assistant-discovery.md): auto-discovery opzionale dei 3 sensori.
+- [Web UI](firmware/web-ui.md): sezioni dell'interfaccia di management.
+- [API REST](firmware/api-rest.md): endpoint `/api/*` e password mai restituite in chiaro.
+- [Resilienza](firmware/resilienza.md): TWDT e I2C bus recovery.
+- [Logging](firmware/logging.md): ring buffer di 50 eventi.
+- [Sicurezza](firmware/sicurezza.md): credenziali in NVS, Basic Auth, OTA, factory reset NVS.
+
+## Domande aperte
+
+- [Domande aperte](domande-aperte.md): punti ambigui o mancanti della specifica, aperti e chiusi.
 
 ## Decisioni (ADR)
 
-_(nessuna pagina)_
+- [ADR-0001 — Target Wemos S2 mini](decisions/0001-target-wemos-s2-mini.md): scelta dell'S2 mini al posto dell'S3 e differenze (CPU, memoria, alimentazione, USB, pin, livelli I2C).
 
 ## Test
 
