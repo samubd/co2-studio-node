@@ -1,4 +1,4 @@
-/* Comandi CLI del task di misura (solo board): sensor, sensor frc <ppm>, telemetry, debug.
+/* Comandi CLI del task di misura (solo board): sensor, sensor frc <ppm>, sensor factory_reset --confirm, telemetry, debug.
  * Formati: contratto in specs/002-nodo-base/design.md, descrizione in kb/firmware/misura.md */
 #include "measure.h"
 #include "measure_priv.h"
@@ -14,6 +14,7 @@
 #define CLI_ERR_SENSOR_FAULT 14
 #define CLI_ERR_TIMEOUT      15
 #define CLI_ERR_FRC_BUSY     16
+#define CLI_ERR_FACTORY_RESET_FAILED 17
 
 /* FRC: attesa dei 3 min + esecuzione (~1 s) + margine. */
 #define FRC_CALL_TIMEOUT_MS  (MEASURE_FRC_MIN_RUN_MS + 20000u)
@@ -86,6 +87,24 @@ static cli_result_t sensor_frc(const char *arg)
     }
 }
 
+/* Scrive nella EEPROM del sensore: richiede --confirm esplicito. */
+static cli_result_t sensor_factory_reset(int argc, char **argv)
+{
+    if (argc != 3 || strcmp(argv[2], "--confirm") != 0) {
+        return CLI_ERR(CLI_ERR_INVALID_ARGS, "confirm_required");
+    }
+    switch (measure_sensor_factory_reset()) {
+    case ESP_OK:
+        return CLI_OK;
+    case ESP_ERR_INVALID_STATE:
+        return CLI_ERR(CLI_ERR_SENSOR_FAULT, "sensor_fault");
+    case ESP_ERR_TIMEOUT:
+        return CLI_ERR(CLI_ERR_TIMEOUT, "timeout");
+    default:
+        return CLI_ERR(CLI_ERR_FACTORY_RESET_FAILED, "factory_reset_failed");
+    }
+}
+
 static cli_result_t cmd_sensor(int argc, char **argv)
 {
     if (argc == 1) {
@@ -93,6 +112,9 @@ static cli_result_t cmd_sensor(int argc, char **argv)
     }
     if (argc == 3 && strcmp(argv[1], "frc") == 0) {
         return sensor_frc(argv[2]);
+    }
+    if (argc >= 2 && strcmp(argv[1], "factory_reset") == 0) {
+        return sensor_factory_reset(argc, argv);
     }
     return CLI_ERR(CLI_ERR_INVALID_ARGS, "invalid_arguments");
 }
@@ -149,7 +171,7 @@ void measure_cli_set_debug_ext(measure_debug_ext_t ext)
 
 esp_err_t measure_cli_register(void)
 {
-    esp_err_t err = cli_register("sensor", "sensor | sensor frc <ppm>", cmd_sensor);
+    esp_err_t err = cli_register("sensor", "sensor | sensor frc <ppm> | sensor factory_reset --confirm", cmd_sensor);
     if (err != ESP_OK) {
         return err;
     }

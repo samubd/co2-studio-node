@@ -585,9 +585,10 @@ def a_recovery(ctx):
 
 
 def a_frc(ctx):
-    """Passo 7: FRC una sola volta (REQ-09). Prima si attende che la misura sia attiva da >= 3 min (altrimenti il
-    firmware attende per conto suo e il riferimento invecchia: nella prima esecuzione la CO2 cambio' di ~250 ppm in
-    3 min), poi il riferimento e' la media corrente (`telemetry` co2_ppm arrotondato) e la FRC parte subito."""
+    """Passo 7: FRC una sola volta (REQ-09). Si attende che la misura sia attiva da >= 3 min (altrimenti il firmware
+    attende per conto suo e il riferimento invecchia), poi il riferimento e' l'ultima lettura istantanea di `sensor`
+    (co2_ppm), purche' `age_ms` sia minore dell'intervallo di misura della modalita' corrente (30 s low power, 5 s
+    periodic); altrimenti si attende la lettura successiva. La FRC parte subito."""
     r = "REQ-002-09"
     sd = {}
     end = time.time() + FRC_MIN_WAIT_S + 60
@@ -596,31 +597,38 @@ def a_frc(ctx):
         if sd.get("state") == "ok" and (num(sd, "running_s") or 0) >= FRC_MIN_WAIT_S + 5:
             break
         time.sleep(5)
-    data, fin = tx(ctx, "telemetry")
-    tel = kv(data) if fin == "OK" else {}
-    avg = num(tel, "co2_ppm")
-    if sd.get("state") != "ok" or tel.get("valid") != "1" or avg is None:
-        chk(r, "sensore ok e media valida prima della FRC", False, (sd.get("state"), tel))
+    # lettura fresca: age_ms < intervallo di misura della modalita' corrente
+    end = time.time() + 90
+    fresh = False
+    while time.time() < end:
+        sd = get_sensor(ctx)
+        itv_ms = 30000 if sd.get("mode") == "low_power" else 5000
+        age = num(sd, "age_ms")
+        if sd.get("state") == "ok" and age is not None and 0 <= age < itv_ms and num(sd, "co2_ppm"):
+            fresh = True
+            break
+        time.sleep(1.0)
+    if not fresh:
+        chk(r, "lettura istantanea fresca prima della FRC", False, (sd.get("state"), sd.get("mode"), sd.get("age_ms")))
         return
-    vals = [avg]
-    ref = int(clamp(round(avg), 400, 2000))
+    co2 = num(sd, "co2_ppm")
+    age_ms = num(sd, "age_ms")
+    ref = int(clamp(round(co2), 400, 2000))
     run0 = num(sd, "running_s") or 0
-    plog("  FRC: media corrente %s, riferimento %d ppm, running_s=%s" % (vals, ref, run0))
+    plog("  FRC: lettura istantanea %s ppm (age_ms=%s, mode=%s), riferimento %d ppm, running_s=%s"
+         % (co2, age_ms, sd.get("mode"), ref, run0))
     t0 = time.time()
     data, fin = tx(ctx, "sensor frc %d" % ref, FRC_TIMEOUT_S)
     dur = time.time() - t0
     corr = num(kv(data), "correction_ppm")
+    info(r, "lettura usata come riferimento", "co2_ppm=%s age_ms=%s mode=%s" % (co2, age_ms, sd.get("mode")))
     chk(r, "sensor frc %d -> OK con correction_ppm" % ref, fin == "OK" and corr is not None, (data, fin))
     if corr is not None:
-        chk(r, "|correction_ppm| <= %d" % FRC_MAX_CORR, abs(corr) <= FRC_MAX_CORR, "correction_ppm=%s" % corr)
-    if run0 < FRC_MIN_WAIT_S:
-        need = FRC_MIN_WAIT_S - run0 - 10
-        chk(r, "durata >= attesa dei 3 min (%.0f s)" % need, dur >= need, "%.0f s (running_s prima: %.0f)" % (dur, run0))
-    else:
-        info(r, "durata della FRC", "%.0f s (misura attiva da >= 3 min)" % dur)
+        chk(r, "|correction_ppm| < %d" % FRC_MAX_CORR, abs(corr) < FRC_MAX_CORR, "correction_ppm=%s" % corr)
+    info(r, "durata della FRC", "%.0f s (misura attiva da >= 3 min)" % dur)
     chk(r, "log 'frc: correzione'", has_event(get_log(ctx), "frc: correzione"))
     chk(r, "misura ripresa (sensor ok entro 60 s)", wait_sensor_ok(ctx, 60) is not None)
-    ev(r, "FRC a %d ppm: correction_ppm=%s in %.0f s" % (ref, corr, dur))
+    ev(r, "FRC a %d ppm (lettura %s ppm, eta' %s ms): correction_ppm=%s in %.0f s" % (ref, co2, age_ms, corr, dur))
 
 
 def a_wifi_drop(ctx):

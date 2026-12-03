@@ -62,6 +62,8 @@ Il componente `netmgr` richiede `mdns` solo su board: sul PC (target linux) il s
   nel log `wifi: tentativo 2 fra 5 s`, `3 fra 10 s`, `4 fra 30 s`; ripristino con `provision.py` → `running`.
 - IP statico: codice scritto, **non provato** sulla board (nessuna rete di prova).
 
+- Scelta dell'AP: `scan_method = WIFI_ALL_CHANNEL_SCAN` e `sort_method = WIFI_CONNECT_AP_BY_SIGNAL` (più AP con lo stesso SSID); RSSI -44…-46 dBm su 5 avvii, vedi [Wi-Fi debole con mesh](../troubleshooting/wifi-ap-lontano-con-mesh.md).
+
 ## Vedi anche
 
 - [Provisioning via USB](provisioning-usb.md)

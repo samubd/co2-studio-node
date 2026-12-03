@@ -3,7 +3,7 @@ titolo: Wi-Fi debole con più AP sullo stesso SSID (mesh o ripetitore)
 tag: [troubleshooting, wifi, netmgr, rssi, mesh]
 fonti: [../../firmware/components/netmgr/netmgr.c, ../firmware/wifi-e-provisioning.md, ../tests/002-nodo-base.md]
 aggiornato: 2026-12-03
-stato: bozza
+stato: verificato
 ---
 
 # Wi-Fi debole con più AP sullo stesso SSID
@@ -14,7 +14,7 @@ In T4 (spec 002) la board, a ~2 m dal router, riportava in `status` un RSSI molt
 da -48 dBm a -80/-84 dBm. Con il segnale basso comparivano connessioni fallite (`handshake_timeout`,
 `auth_expire`) e tempi di riconnessione lunghi (21–27 s invece di ~7 s).
 
-## Causa (ipotesi, da verificare sulla board)
+## Causa
 
 Nella LAN di prova lo stesso SSID è servito da più AP: il router vicino e un AP lontano (dall'altra parte del
 giardino). `netmgr` configurava `wifi_config_t` senza `scan_method` né `sort_method`, quindi con i valori
@@ -34,8 +34,20 @@ lontano è l'unico disponibile, deve poterlo usare.
 
 ## Verifica
 
-Da fare dopo T6: più riavvii consecutivi con RSSI letto da `status`, che deve restare stabile sul valore dell'AP
-vicino.
+Applicato il rimedio in `netmgr.c` (`esp_wifi_set_config` è chiamato una sola volta in `netmgr_start`; le riconnessioni
+del backoff riusano la stessa configurazione, quindi vale anche per loro). Provato sulla board (2026-12-03): 5 riavvii
+consecutivi con `reboot`, a `running` due letture di `rssi_dbm` da `status` a 4 s di distanza.
+
+| Riavvio | Boot → `running` (uptime_s) | RSSI (dBm) |
+| :--- | :--- | :--- |
+| 1 | 9 s | -44, -46 |
+| 2 | 9 s | -45, -46 |
+| 3 | 9 s | -45, -45 |
+| 4 | 9 s | -45, -46 |
+| 5 | 9 s | -46, -45 |
+
+RSSI stabile tra -44 e -46 dBm (prima, in T4: da -48 a -84 dBm) e tempo a `running` costante (~9 s, contro 7 s o
+21-27 s con segnale basso). Esito: l'AP vicino viene scelto a ogni avvio.
 
 ## Vedi anche
 

@@ -17,7 +17,7 @@ l'**unico proprietario dell'SCD41** (D2): la [libreria](../scd41/libreria-scd41.
 | `measure_avg.c/.h` | accumulatore del periodo: `reset`, `add` (scarta le letture `discarded`), `due`, `close` | sì |
 | `measure_logic.c/.h` | decisioni pure: errori consecutivi → recupero, attesa FRC, cadenza di poll, ritentativo, errori simulati | sì |
 | `measure.c/.h` | task, coda, snapshot, FRC, recupero, TWDT | no |
-| `measure_cli.c` | `sensor`, `sensor frc`, `telemetry`, `debug` | no |
+| `measure_cli.c` | `sensor`, `sensor frc`, `sensor factory_reset --confirm`, `telemetry`, `debug` | no |
 | `Kconfig` | `CONFIG_NODE_DEBUG_CMDS` (default `y`) | |
 
 ## Avvio e ciclo
@@ -86,6 +86,7 @@ l'alimentazione del watchdog (il task continua a misurare).
 | `sensor` | `state=starting\|ok\|fault mode=low_power\|periodic co2_ppm= temp_c= rh_pct= age_ms= running_s=` e `transactions= nack= timeout= crc_errors= recoveries= consecutive_errors=` (statistiche cumulative dal boot). Senza letture: `co2_ppm=0 age_ms=-1` |
 | `telemetry` | `valid=0\|1 co2_ppm= temperature_c= humidity_rh= samples= age_s= interval_s= period_samples=` (`valid=0`: `age_s=-1`, valori 0) |
 | `sensor frc <ppm>` | bloccante fino a ~3 min: `correction_ppm=<n>` + OK; `ERR 2` (400–2000), `ERR 13 frc_failed`, `ERR 14 sensor_fault`; in più `ERR 15 timeout` (200 s) e `ERR 16 frc_busy` |
+| `sensor factory_reset --confirm` | scrive la EEPROM del sensore (`measure_sensor_factory_reset`: stop, factory reset, riapplicazione dei parametri della NVS, evento `sensore: factory reset ok\|fallito`; attesa fino a 15 s): OK; senza `--confirm` `ERR 2 confirm_required` e nulla eseguito; `ERR 14 sensor_fault`, `ERR 15 timeout`, `ERR 17 factory_reset_failed` |
 | `debug sensor_fail <n>`, `debug wdt` | OK |
 
 ## Test

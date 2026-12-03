@@ -86,6 +86,7 @@ Formato della CLI della spec 000: righe `chiave=valore` (più coppie per riga se
 | `sensor` | T3 | `state=starting\|ok\|fault mode=low_power\|periodic co2_ppm= temp_c= rh_pct= age_ms= running_s=` e `transactions= nack= timeout= crc_errors= recoveries= consecutive_errors=` |
 | `telemetry` | T3 | `valid=0\|1 co2_ppm= temperature_c= humidity_rh= samples= age_s= interval_s= period_samples=` (`valid=0`: nessuna media ancora) |
 | `sensor frc <ppm>` | T3 | bloccante fino a ~3 min + 2 s: `correction_ppm=<n>` + OK; `ERR 2` (range 400–2000), `ERR 13 frc_failed`, `ERR 14 sensor_fault` |
+| `sensor factory_reset --confirm` | T3 | scrive la EEPROM del sensore (stop, factory reset, riapplicazione dei parametri della NVS; bloccante fino a 15 s): OK; senza `--confirm` `ERR 2 confirm_required` e nulla eseguito; `ERR 14 sensor_fault`, `ERR 15 timeout`, `ERR 17 factory_reset_failed` |
 | `debug sensor_fail <n>` | T3 | OK; le prossime `n` letture falliscono come errori di bus (contano per il recupero) |
 | `debug wdt` | T3 | OK; il task di misura smette di nutrire il watchdog → riavvio in ~30 s con `reset_reason=task_wdt` |
 | `log` | T1 | righe `t_ms=<n> msg=<testo>` dalla più vecchia |

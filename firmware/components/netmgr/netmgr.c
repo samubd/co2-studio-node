@@ -220,6 +220,9 @@ esp_err_t netmgr_start(netmgr_link_cb_t cb, void *ctx)
     strlcpy((char *)wc.sta.password, c.wifi_password, sizeof(wc.sta.password));
     wc.sta.threshold.authmode = c.wifi_password[0] != '\0' ? WIFI_AUTH_WPA2_PSK : WIFI_AUTH_OPEN;
     wc.sta.pmf_cfg.capable = true;
+    /* Piu' AP con lo stesso SSID (mesh): scansione di tutti i canali e scelta dell'AP col segnale piu' forte */
+    wc.sta.scan_method = WIFI_ALL_CHANNEL_SCAN;
+    wc.sta.sort_method = WIFI_CONNECT_AP_BY_SIGNAL;
     memset(&c, 0, sizeof(c));   /* contiene la password */
 
     esp_err_t e = esp_wifi_set_mode(WIFI_MODE_STA);
