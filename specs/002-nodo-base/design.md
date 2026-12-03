@@ -89,10 +89,12 @@ Formato della CLI della spec 000: righe `chiave=valore` (più coppie per riga se
 | `debug sensor_fail <n>` | T3 | OK; le prossime `n` letture falliscono come errori di bus (contano per il recupero) |
 | `debug wdt` | T3 | OK; il task di misura smette di nutrire il watchdog → riavvio in ~30 s con `reset_reason=task_wdt` |
 | `log` | T1 | righe `t_ms=<n> msg=<testo>` dalla più vecchia |
+| `debug wifi_drop` | T4 | OK; disconnessione Wi-Fi forzata (`esp_wifi_disconnect`): il nodo torna in `wifi_connecting` e si riconnette col backoff |
 
 Eventi del log usati dai test (prefissi): `boot reset_reason=`, `stato: <da> -> <a>`, `wifi: tentativo <n> fra <s> s`,
 `wifi: ip <ip>`, `sensore: recupero`, `sensore: fault`, `sensore: ok`, `media: periodo vuoto`, `frc: correzione <n>`,
-`config: salvati <gruppi>`.
+`config: salvati <gruppi>`, `wifi: disconnesso <motivo>`, `pulsante: attesa reset`, `pulsante: annullato`,
+`pulsante: reset config`.
 
 API C di `measure` (per T4 e la spec 003):
 
