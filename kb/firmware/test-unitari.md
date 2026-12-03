@@ -33,7 +33,7 @@ wsl -d Ubuntu -- ~/build/test_host/test_host.elf                                
 | `set-target linux` (prima configurazione) | 31 s |
 | Prima build completa (108 passi, compresi `console` e `unity`) | ~10 s |
 | Ricompilazione dopo una modifica a un sorgente | 14 s |
-| Esecuzione dei 45 test | 0,2 s |
+| Esecuzione dei test | 0,2 s |
 
 ## Struttura
 
@@ -47,6 +47,8 @@ firmware/test_host/
   main/test_i2c.c       logica pura del bus I2C (spec 000 T6)
   main/test_scd41.c     libreria scd41 e logica pura (spec 001 T1)
   main/test_scd41_cli.c parsing, errori e formati dei comandi `scd` (spec 001 T2)
+  main/test_config_schema.c schema della configurazione (spec 002 T1): default, tipi, range, vincoli, format, diff
+  main/test_evlog.c     ring buffer degli eventi (spec 002 T1)
   main/fake_hal.c/.h    HAL finto dell'SCD41: registra scritture, letture e attese, risponde con dati in coda
 ```
 
@@ -69,12 +71,21 @@ nel file che lo chiama; la riga è quella di `RUN_TEST` in `test_cli.c`.
 ## Casi coperti (31 della spec 000)
 
 Riga vuota, `\r\n` e solo spazi; comando sconosciuto (`ERR 1`); argomenti errati (`ERR 2`); riga da 200 e da 300
-caratteri (`ERR 3` una volta, poi la riga successiva funziona, anche con `\r\n`); limite esatto 128 ok e 129 no;
+caratteri (`ERR 3` una volta, poi la riga successiva funziona, anche con `\r\n`); limite esatto 256 ok e 257 no;
 `ping` con `\n`, `\r\n`, `\r`; `help`; handler con righe di dati; errori hardware (con e senza messaggio); `argv` con
 virgolette; registrazione non valida o duplicata; righe consecutive; prefisso `# ` dei log (normale, multiriga, senza
 newline finale, troncato). T5 (7 test, `test_board.c`): `led on/off`, `blink` con default 500 e periodo, limiti
 50 e 5000 (49 e 5001 rifiutati), argomenti errati (vuoto, `abc`, `100x`, `-100`, overflow), nomi dello stato, MAC
 minuscolo con `:`, nomi di `reset_reason`. `board` e `sysinfo` entrano nel progetto con `PRIV_REQUIRES`.
+
+## Test di config e evlog (29, spec 002 T1)
+
+Totale oggi: **86 test** (31 spec 000 + 14 scd41 + 12 scd41 CLI + 21 `config_schema` + 8 `evlog`),
+scritti prima dell'implementazione (rosso: 86 test, 26 falliti; verde: 0 falliti). `config` e `evlog` compilano sul PC
+solo `config_schema.c` ed `evlog_ring.c` (`if(NOT CONFIG_IDF_TARGET_LINUX)`). Casi: default con `device_id`, ogni tipo
+e i limiti dentro/fuori, booleani, IPv4, IP statico parziale, multiplo dell'intervallo nelle due modalità, format con
+mascheramento e andata e ritorno, diff dei gruppi, chiave ignota; ring vuoto, pieno, giro (anche multiplo),
+troncamento a 60. Dettagli: [configurazione](configurazione-nvs.md), [logging](logging.md).
 
 ## Test della libreria scd41 (14, spec 001 T1)
 

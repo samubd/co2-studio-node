@@ -14,8 +14,8 @@ Componente `firmware/components/cli/` (T4 della [spec 000](../../specs/000-ambie
 
 ## Protocollo
 
-- Un comando per riga, terminata da `\n` (accettato anche `\r\n` e il solo `\r`), massimo **128 caratteri**
-  (terminatore escluso). Nessuna eco, nessun prompt.
+- Un comando per riga, terminata da `\n` (accettato anche `\r\n` e il solo `\r`), massimo **256 caratteri**
+  (terminatore escluso; erano 128 fino alla spec 001, alzati in T1 della spec 002 per `config setx`). Nessuna eco, nessun prompt.
 - Le righe vuote o di soli spazi si ignorano: nessuna risposta. Gli argomenti si separano con spazi; le virgolette
   doppie raggruppano (`args uno "due tre"`), come in `esp_console`.
 - Risposta: zero o più righe `chiave=valore`, poi **una** riga finale `OK` oppure `ERR <codice> <messaggio>`.
@@ -25,13 +25,14 @@ Componente `firmware/components/cli/` (T4 della [spec 000](../../specs/000-ambie
 | :-: | :--- | :--- |
 | 1 | `unknown_command` | nome del comando non registrato |
 | 2 | `invalid_arguments` | numero o valore degli argomenti non valido (anche altri errori interni di `esp_console`) |
-| 3 | `line_too_long` | riga oltre 128 caratteri: si scarta fino al newline e si risponde **una sola volta** |
+| 3 | `line_too_long` | riga oltre 256 caratteri: si scarta fino al newline e si risponde **una sola volta** |
 | 10+ | scelto dal componente | errori hardware (`10` = errore I2C: `ERR 10 i2c_error`, T6) |
 | 11–15 | `nack`/`timeout`, `crc`, errore del sensore, `not_idle`/…, `not_supported` | sensore SCD41 (comando `scd`, T2 spec 001): [comandi scd](cli-comandi-scd.md) |
 
 Comandi presenti: `help` (`cmd=<nome>` per ogni comando in ordine di registrazione, poi `OK`) e `ping` (`OK`)
 (T4); `info`, `led`, `button`, `reboot` (T5, sotto); `i2c` (T6, sotto). Con argomenti errati o in più tutti rispondono
-`ERR 2 invalid_arguments`.
+`ERR 2 invalid_arguments`. L'app `node` (spec 002) aggiunge `config` ([configurazione](configurazione-nvs.md)) e
+`log` ([logging](logging.md)).
 
 ## Comandi di T5
 
@@ -128,7 +129,7 @@ sticky); se `read()` restituisce <= 0 attende 10 ms, quindi il codice funziona a
 
 Con il default `CONFIG_ESP_CONSOLE_USB_CDC_RX_BUF_SIZE=64`, una riga da 200 byte inviata in un colpo perdeva
 caratteri, **newline compreso**: la riga restava "in scarto" e `ERR 3` usciva solo al newline successivo, mangiando
-il comando seguente. Con 512 (in `firmware/bringup/sdkconfig.defaults`) `cli_smoke.py` passa 12/12. Il firmware di
+il comando seguente. Con 512 (in `firmware/bringup/sdkconfig.defaults`, copiato in `firmware/node`) `cli_smoke.py` passa 12/12. Il firmware di
 produzione deve avere lo stesso valore. Un host che invia più di 512 byte senza pause può ancora perdere dati.
 
 Il VFS traduce `\r` in `\n` in ingresso (modalità CR), quindi `\r\n` arriva come due terminatori: il secondo produce

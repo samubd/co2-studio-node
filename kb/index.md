@@ -53,16 +53,17 @@ rappresentano la specifica vigente.
 - [Web UI](firmware/web-ui.md): sezioni dell'interfaccia di management (rimandata alla v2).
 - [API REST](firmware/api-rest.md): endpoint `/api/*` e password mai restituite in chiaro (rimandata alla v2).
 - [Resilienza](firmware/resilienza.md): TWDT e I2C bus recovery.
-- [Logging](firmware/logging.md): ring buffer di 50 eventi.
+- [Logging](firmware/logging.md): ring buffer di 50 eventi, componente `evlog`, comando `log`.
 - [Sicurezza](firmware/sicurezza.md): credenziali in NVS, Basic Auth, OTA, factory reset NVS.
 - [Toolchain](firmware/toolchain.md): ESP-IDF v6.1 in WSL2 + esptool su Windows, date di supporto, `tools/idf.ps1` e `tools/flash.ps1`, limite dei job, tempi di build.
-- [Struttura del progetto firmware](firmware/struttura-progetto.md): cartelle `firmware/components` e `firmware/bringup`, sdkconfig.defaults, tabella delle partizioni (OTA + coredump).
-- [CLI su USB CDC — protocollo](firmware/cli-protocollo.md): formato OK/ERR, codici 1/2/3/10+, API `cli_register`, hook dei log, lettura bloccante, buffer RX da 512 byte.
+- [Struttura del progetto firmware](firmware/struttura-progetto.md): cartelle `firmware/components`, `firmware/bringup` e `firmware/node`, sdkconfig.defaults, tabella delle partizioni (OTA + coredump).
+- [CLI su USB CDC — protocollo](firmware/cli-protocollo.md): formato OK/ERR, codici 1/2/3/10+, API `cli_register`, hook dei log, lettura bloccante, buffer RX da 512 byte, righe fino a 256 caratteri.
 - [Comandi scd della CLI](firmware/cli-comandi-scd.md): comando `scd` (SCD41): sottocomandi, errori 11–15, formato di `watch`, init pigro, blocco di `persist`, stack del task CLI.
 - [Bus I2C](firmware/i2c.md): componente `i2c_bus` (SDA 33, SCL 35, 100/400 kHz), API per il driver SCD41 (frequenza per device), comandi `i2c scan`/`freq`, timeout di probe 30 ms (tick FreeRTOS da 10 ms), risultati con l'SCD41.
 - [Test HIL spec 001](firmware/test-hil-001.md): `tools/hil/hil_001.py`: opzioni, fasi A–D (E da fare con l'utente), soglie, report e CSV della fase D.
 - [Test HIL](firmware/test-hil.md): `tools/hil/hil_000.py`, test automatico su hardware della spec 000: opzioni (`--interactive`, `--button-window`), esiti PASS/FAIL/MANUAL, report.
-- [Test unitari sul PC](firmware/test-unitari.md): progetto `test_host` (target linux, `--preview`) con Unity, comandi in WSL, tempi, come aggiungere test; libreria scd41 con HAL finto (45 test).
+- [Test unitari sul PC](firmware/test-unitari.md): progetto `test_host` (target linux, `--preview`) con Unity, comandi in WSL, tempi, come aggiungere test; libreria scd41 con HAL finto; config e evlog (86 test in tutto).
+- [Configurazione in NVS](firmware/configurazione-nvs.md): chiavi, tipi e default, CLI `config get/set/setx/save/discard/reset`, blob NVS con versione, callback, `device_id`.
 - [Build e flash](firmware/build-e-flash.md): comandi `tools/idf.ps1` / `tools/flash.ps1`, opzioni di reset dopo il flash, tempi misurati.
 
 ## Domande aperte
@@ -85,6 +86,7 @@ rappresentano la specifica vigente.
 - [Report HIL spec 001 del 2026-12-03](tests/001-hil-report-2026-12-03.md): fasi A, B, C, compresa la prova del respiro, valori di fabbrica del sensore, ASC target supportato.
 - [Report HIL spec 001 del 2026-12-03, fase E](tests/001-hil-report-2026-12-03-fase-e.md): EEPROM, FRC e factory reset; Q-13 chiusa (FRC persistente senza `persist_settings`).
 - [Prova di aerazione 2026-12-03](tests/001-prova-aerazione-2026-12-03.md): prova informale con finestra aperta (CO₂ 1771 → 618 ppm in 200 s, plateau non raggiunto) e confronto della temperatura con il riferimento dell'utente (offset 4 °C adeguato a regime in periodic).
+- [Esiti spec 002](tests/002-nodo-base.md): una riga per task della spec 002 (nodo base) con test, esito ed evidenza.
 - [Esiti spec 001](tests/001-bring-up-scd41.md): una riga per task della spec 001 (bring-up SCD41) con test, esito ed evidenza.
 
 ## Troubleshooting

@@ -261,6 +261,8 @@ def esegui(args, comandi, segreti):
             print(f"config save -> OK (changed={changed})")
 
         if "network" in changed.split(","):
+            # il riavvio parte ~200-300 ms dopo l'OK: chiudere prima manda la board in download mode
+            time.sleep(1.0)
             s.close()
             print("Chiavi di rete modificate: attendo il riavvio della board...")
             sparita = attendi_assenza(porta, TIMEOUT_RIAVVIO_PORTA_SPARITA)

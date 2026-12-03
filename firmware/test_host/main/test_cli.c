@@ -105,9 +105,9 @@ static void test_argomenti_errati(void)
 
 static void test_riga_troppo_lunga(void)
 {
-    char longline[201];
-    memset(longline, 'a', 200);
-    longline[200] = '\0';
+    char longline[401];
+    memset(longline, 'a', 400);
+    longline[400] = '\0';
     begin();
     feed(longline);
     feed("\n");
@@ -117,9 +117,9 @@ static void test_riga_troppo_lunga(void)
 
 static void test_riga_troppo_lunga_crlf(void)
 {
-    char longline[301];
-    memset(longline, 'x', 300);
-    longline[300] = '\0';
+    char longline[401];
+    memset(longline, 'x', 400);
+    longline[400] = '\0';
     begin();
     feed(longline);
     feed("\r\n");
@@ -127,22 +127,22 @@ static void test_riga_troppo_lunga_crlf(void)
     TEST_ASSERT_EQUAL_STRING("ERR 3 line_too_long\nOK\n", s_out);
 }
 
-static void test_limite_128_caratteri(void)
+static void test_limite_256_caratteri(void)
 {
-    char line[200];
-    memset(line, 'a', 128);
-    line[128] = '\0';
+    char line[300];
+    memset(line, 'a', 256);
+    line[256] = '\0';
     begin();
     feed(line);
     feed("\n");
-    TEST_ASSERT_EQUAL_STRING("ERR 1 unknown_command\n", s_out); /* 128 sono ammessi */
+    TEST_ASSERT_EQUAL_STRING("ERR 1 unknown_command\n", s_out); /* 256 sono ammessi */
 
     begin();
-    memset(line, 'a', 129);
-    line[129] = '\0';
+    memset(line, 'a', 257);
+    line[257] = '\0';
     feed(line);
     feed("\n");
-    TEST_ASSERT_EQUAL_STRING("ERR 3 line_too_long\n", s_out); /* 129 no */
+    TEST_ASSERT_EQUAL_STRING("ERR 3 line_too_long\n", s_out); /* 257 no */
 }
 
 static void test_crlf(void)
@@ -251,7 +251,7 @@ void run_cli_tests(void)
     RUN_TEST(test_argomenti_errati);
     RUN_TEST(test_riga_troppo_lunga);
     RUN_TEST(test_riga_troppo_lunga_crlf);
-    RUN_TEST(test_limite_128_caratteri);
+    RUN_TEST(test_limite_256_caratteri);
     RUN_TEST(test_crlf);
     RUN_TEST(test_solo_cr);
     RUN_TEST(test_ping);

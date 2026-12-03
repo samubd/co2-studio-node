@@ -16,11 +16,14 @@ firmware/
   components/i2c_bus/        i2c_bus.c (bus, probe), i2c_cli.c (i2c scan|freq), i2c_scan.c (puro), include/i2c_bus.h, include/i2c_scan.h
   components/sysinfo/        sysinfo.c (info, reboot), sysinfo_fmt.c (puro), include/sysinfo*.h
   components/scd41/          scd41.c (libreria), scd41_logic.c (puro), sensirion_i2c_hal.c (HAL su i2c_bus), sensirion/ (driver Sensirion v1.2.0), include/scd41*.h
+  components/config/         config_schema.c (puro), config_store.c (NVS), config_cli.c, include/config.h, include/config_schema.h
+  components/evlog/          evlog_ring.c (puro), evlog.c, evlog_cli.c, include/evlog.h, include/evlog_ring.h
   components/cli/            cli.c, cli_line.c, cli_port.c (solo hardware), include/cli.h, include/cli_line.h
   test_host/                 progetto IDF (target linux) con i test Unity: main/test_main.c, main/test_cli.c, main/test_board.c, main/test_i2c.c, main/test_scd41.c, main/fake_hal.c
   bringup/                   progetto IDF del firmware di test
     CMakeLists.txt  version.txt  sdkconfig.defaults  partitions.csv
     main/main.c  main/CMakeLists.txt
+  node/                      app di produzione (spec 002), stessa struttura di bringup; version.txt = 0.1.0
 ```
 
 `sdkconfig` (generato in `firmware/bringup/`) è ignorato da git (`firmware/**/sdkconfig` in `.gitignore`);
@@ -57,9 +60,17 @@ Vedi [bus I2C](i2c.md).
 e i test usano un HAL finto. Il `main/CMakeLists.txt` del bring-up lo richiede in `PRIV_REQUIRES`. Vedi
 [libreria scd41](../scd41/libreria-scd41.md).
 
+`config` e `evlog` (T1 della spec 002): configurazione in NVS con CLI `config` e log degli eventi con CLI `log`; la
+parte pura (`config_schema.c`, `evlog_ring.c`) compila anche sul PC. Vedi [configurazione](configurazione-nvs.md) e
+[logging](logging.md). L'app **`firmware/node`** (D1 della [spec 002](../../specs/002-nodo-base/design.md)) usa gli
+stessi `partitions.csv` e `sdkconfig.defaults` del bring-up e **non** registra `board`, `i2c` né `scd` (il sensore
+sarà solo del task di misura); il suo `main.c` fa banner `# co2-studio-node node <versione>`, NVS (con erase e
+retry), `evlog_init`, `config_init`, `cli_start`, `config`/`log`/`info`/`reboot` e l'evento `boot`. Build in
+`~/build/node`: `node.bin` 195392 byte (10% della partizione OTA). Stati, Wi-Fi e misura: T3/T4.
+
 ## Versione del firmware
 
-`firmware/bringup/version.txt` (`0.0.1-bringup`): IDF lo legge come `PROJECT_VER`; a runtime si ottiene con
+`firmware/bringup/version.txt` (`0.0.1-bringup`; `firmware/node/version.txt` = `0.1.0`): IDF lo legge come `PROJECT_VER`; a runtime si ottiene con
 `esp_app_get_description()->version`. Non dipende da `git describe` (che in WSL su `/mnt/d` può fallire per
 "dubious ownership").
 
@@ -69,7 +80,7 @@ e i test usano un HAL finto. Il `main/CMakeLists.txt` del bring-up lo richiede i
 | :--- | :--- | :--- |
 | `CONFIG_IDF_TARGET` | `esp32s2` | [ADR-0001](../decisions/0001-target-wemos-s2-mini.md) |
 | `CONFIG_ESP_CONSOLE_USB_CDC` | y | USB nativa, niente UART-USB |
-| `CONFIG_ESP_CONSOLE_USB_CDC_RX_BUF_SIZE` | 512 (default 64) | righe da 128+ caratteri in raffica: con 64 si perdevano byte ([CLI](cli-protocollo.md)) |
+| `CONFIG_ESP_CONSOLE_USB_CDC_RX_BUF_SIZE` | 512 (default 64) | righe lunghe (128+, oggi fino a 256) in raffica: con 64 si perdevano byte ([CLI](cli-protocollo.md)) |
 | `CONFIG_ESPTOOLPY_FLASHSIZE_4MB` | y | flash dell'S2 mini |
 | `CONFIG_PARTITION_TABLE_CUSTOM(_FILENAME)` | y, `partitions.csv` | doppia app OTA |
 | `CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH` | y | diagnostica dei crash |
@@ -96,7 +107,7 @@ task principale termina (il LED lo fa lampeggiare un timer, partendo da 500 ms);
 componente [`cli`](cli-protocollo.md) avviato con `cli_start()`. Dal T4 sostituisce la console provvisoria di T2
 (task con `fgetc` in polling, `ping` e `ERR 1`). Con `CONFIG_ESP_CONSOLE_USB_CDC` IDF registra già `stdin/stdout`
 sul VFS CDC-ACM (`esp_stdio/stdio_port.c`); in rx `\r` diventa `\n`, quindi `\r\n` produce una riga vuota
-(ignorata); in tx ogni `\n` esce come `\r\n`. Il limite di 128 caratteri e `ERR 3` sono in T4.
+(ignorata); in tx ogni `\n` esce come `\r\n`. Il limite di riga (oggi 256) e `ERR 3` sono in T4.
 
 ## Vedi anche
 

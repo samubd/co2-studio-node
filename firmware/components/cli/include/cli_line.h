@@ -9,7 +9,7 @@ extern "C" {
 #endif
 
 /* Lunghezza massima di una riga di comando, terminatore escluso. */
-#define CLI_LINE_MAX 128
+#define CLI_LINE_MAX 256
 
 typedef enum {
     CLI_LINE_NONE,     /* carattere consumato, nessun evento */
