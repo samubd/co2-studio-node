@@ -1,7 +1,7 @@
 ---
 titolo: Firmware — MQTT, telemetria e stato
 tag: [firmware, mqtt, telemetria]
-fonti: [raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §4.4, decisions/0003-configurazione-v1-senza-web-ui.md]
+fonti: [raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §4.4, decisions/0003-configurazione-v1-senza-web-ui.md, decisions/0004-telemetria-media-qos0.md]
 aggiornato: 2026-12-03
 stato: bozza
 ---
@@ -19,30 +19,51 @@ default è `co2/<device_id>` e si imposta via USB ([provisioning](provisioning-u
 | Topic | QoS | Retained | Contenuto |
 | :--- | :--- | :--- | :--- |
 | `<base_topic>/status` | 1 | sì | `"online"` all'avvio; il LWT imposta `"offline"` su disconnessione anomala |
-| `<base_topic>/telemetry` | 0 o 1 | non indicato (chiave `retain_telemetry`, vedi sotto) | payload JSON |
+| `<base_topic>/telemetry` | 0 | no | payload JSON con la media del periodo |
+
+QoS 0 e nessun retain ([ADR-0004](../decisions/0004-telemetria-media-qos0.md)): siamo in LAN e i messaggi
+retained appesantiscono il broker e restano "orfani" quando il nodo cambia topic. La chiave
+`retain_telemetry` e il flag della specifica sono **eliminati**. Gli altri topic retained: Q-14 in
+[domande aperte](../domande-aperte.md).
+
+## Media nel periodo
+
+Ogni `publish_interval_s` (default **300 s**) si pubblica la **media** delle letture valide raccolte nel
+periodo: 10 letture con [low power](../scd41/modalita-di-misura.md), 60 con periodic.
+
+- Sono escluse la prima lettura dopo ogni avvio della misura e le letture con errore (CRC/NACK).
+- Senza letture valide nel periodo non si pubblica nulla e si registra un evento nel [log](logging.md).
+- `publish_interval_s` è un multiplo della cadenza del sensore (30 s o 5 s).
 
 ## Payload `telemetry`
 
-Solo dati nativi del sensore e diagnostica minima:
+Media dei dati nativi del sensore e diagnostica minima:
 
 ```json
 {
   "co2_ppm": 742,
   "temperature_c": 22.4,
   "humidity_rh": 48.2,
+  "samples": 10,
   "rssi_dbm": -58,
   "uptime_s": 86420
 }
 ```
 
-Il flag *Retain telemetry* e l'intervallo di pubblicazione sono le chiavi `retain_telemetry` e
-`publish_interval_s` di `<base_topic>/set` ([MQTT configurazione](mqtt-configurazione.md)) e si possono
-impostare anche nel [provisioning USB](provisioning-usb.md) ([ADR-0003](../decisions/0003-configurazione-v1-senza-web-ui.md)).
+`samples` è il numero di letture usate per la media. La media è un'aggregazione dei dati nativi, non logica
+decisionale ([principi architetturali](principi-architetturali.md)).
+
+L'intervallo `publish_interval_s` si imposta via `<base_topic>/set` ([MQTT configurazione](mqtt-configurazione.md))
+o nel [provisioning USB](provisioning-usb.md).
 
 Il client MQTT con LWT (Last Will and Testament) è attivo nello stato `RUNNING`
 ([macchina a stati](macchina-a-stati.md)). L'auto-discovery opzionale è in
 [Home Assistant discovery](home-assistant-discovery.md). I comandi in ingresso sono in
 [MQTT comandi](mqtt-comandi.md).
+
+## Fonti
+
+- Specifica §4.4; [ADR-0004](../decisions/0004-telemetria-media-qos0.md), [ADR-0003](../decisions/0003-configurazione-v1-senza-web-ui.md).
 
 ## Vedi anche
 
@@ -51,3 +72,4 @@ Il client MQTT con LWT (Last Will and Testament) è attivo nello stato `RUNNING`
 - [Principi architetturali](principi-architetturali.md)
 - [MQTT configurazione](mqtt-configurazione.md)
 - [Provisioning via USB](provisioning-usb.md)
+- [Modalità di misura](../scd41/modalita-di-misura.md)

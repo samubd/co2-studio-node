@@ -64,6 +64,7 @@ rappresentano la specifica vigente.
 - [ADR-0001 — Target Wemos S2 mini](decisions/0001-target-wemos-s2-mini.md): scelta dell'S2 mini al posto dell'S3 e differenze (CPU, memoria, alimentazione, USB, pin, livelli I2C).
 - [ADR-0002 — Framework ESP-IDF nativo](decisions/0002-framework-esp-idf-nativo.md): ESP-IDF al posto di PlatformIO + Arduino, con il confronto fra le due opzioni.
 - [ADR-0003 — Configurazione v1 senza Web UI](decisions/0003-configurazione-v1-senza-web-ui.md): provisioning via USB da file TOML, parametri via MQTT set, niente AP né Web UI in v1.
+- [ADR-0004 — Telemetria media QoS 0](decisions/0004-telemetria-media-qos0.md): telemetria: media ogni 5 min, QoS 0 senza retain; v1 solo periodic/low power.
 
 ## Test
 

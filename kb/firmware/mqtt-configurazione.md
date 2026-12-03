@@ -1,7 +1,7 @@
 ---
 titolo: Firmware — configurazione dei parametri via MQTT
 tag: [firmware, mqtt, configurazione]
-fonti: [decisions/0003-configurazione-v1-senza-web-ui.md]
+fonti: [decisions/0003-configurazione-v1-senza-web-ui.md, decisions/0004-telemetria-media-qos0.md]
 aggiornato: 2026-12-03
 stato: bozza
 ---
@@ -17,7 +17,7 @@ non dalla Web UI.
 | :--- | :--- | :--- |
 | `<base_topic>/set` | in ingresso | JSON con una o più chiavi, es. `{"measure_mode": "low_power", "temp_offset_c": 2.5}` |
 | `<base_topic>/set/result` | in uscita, QoS 1 | `{"ok": true}` oppure `{"ok": false, "error": "<motivo>"}` |
-| `<base_topic>/config` | in uscita, retained, QoS 1 | configurazione corrente **senza segreti**, pubblicata all'avvio e dopo ogni `set` riuscito |
+| `<base_topic>/config` | in uscita, QoS 1 (retained: da decidere, Q-14) | configurazione corrente **senza segreti**, pubblicata all'avvio e dopo ogni `set` riuscito |
 
 **Applicazione tutto-o-niente:** se una chiave non è valida non si applica nulla.
 
@@ -28,16 +28,19 @@ non dalla Web UI.
 
 | Chiave | Significato | Range |
 | :--- | :--- | :--- |
-| `measure_mode` (`periodic` / `low_power`) | [modalità di misura](../scd41/modalita-di-misura.md) | valori indicati |
+| `measure_mode` (`periodic` / `low_power`) | [modalità di misura](../scd41/modalita-di-misura.md) | default `low_power` |
 | `temp_offset_c` | [temperature offset](../scd41/compensazione-temperatura-e-pressione.md) | consigliato 0–20 °C |
 | `altitude_m` | [altitudine](../scd41/compensazione-temperatura-e-pressione.md) | 0–3000 m |
 | `asc_enabled` | [ASC](../scd41/calibrazione-asc.md) | booleano |
-| `publish_interval_s` | intervallo di pubblicazione ([telemetria](mqtt-telemetria.md)) | da definire |
-| `retain_telemetry` | retain della telemetria ([telemetria](mqtt-telemetria.md)) | booleano |
+| `asc_target_ppm` | [ASC target](../scd41/calibrazione-asc.md): solo se il comando è supportato | in attesa di Q-06 |
+| `publish_interval_s` | intervallo di pubblicazione ([telemetria](mqtt-telemetria.md)) | default 300 s; multiplo della cadenza del sensore (30 s o 5 s) |
 | `ha_discovery` | [Home Assistant discovery](home-assistant-discovery.md) | booleano |
 
-Range e default definitivi: nella spec del firmware di produzione. Il comando ASC target non è nelle
-chiavi v1: vedi Q-06 in [domande aperte](../domande-aperte.md).
+`retain_telemetry` è stata **eliminata** ([ADR-0004](../decisions/0004-telemetria-media-qos0.md)): la
+telemetria non ha retain. Altri range e default definitivi: nella spec del firmware di produzione.
+`asc_target_ppm` dipende da Q-06 in [domande aperte](../domande-aperte.md).
+
+Se `<base_topic>/config` debba essere retained o no: vedi Q-14 in [domande aperte](../domande-aperte.md).
 
 ## Identificativi di default
 

@@ -52,3 +52,9 @@ tmp/
 # --- Configurazione del nodo con credenziali (ADR-0003): nel repo solo config.example.toml ---
 config.toml
 **/config.toml
+
+# --- Firmware: sdkconfig generato ---
+firmware/**/sdkconfig
+
+# --- Obsidian (configurazione personale di chi legge la KB) ---
+.obsidian/

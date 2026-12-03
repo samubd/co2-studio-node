@@ -21,8 +21,8 @@ Qualificare il sensore SCD41 con un firmware di test a riga di comando, eseguend
 | REQ-001-06 | Misura periodica 5 s | ≥ 10 letture consecutive a cadenza ~5 s, valori plausibili e stabili; prima lettura scartata; `get_data_ready_status` usato prima di ogni lettura. |
 | REQ-001-07 | Reattività fisica | Espirando a 20–30 cm: CO₂ > 1500 ppm e RH in aumento, poi rientro verso la baseline in 1–3 min. |
 | REQ-001-08 | Misura low power 30 s | ≥ 5 letture consecutive a cadenza ~30 s, coerenti con la modalità 5 s. |
-| REQ-001-09 | Single shot | `measure_single_shot` (~5 s) restituisce CO₂, T e RH validi. |
-| REQ-001-10 | Single shot RHT-only | `measure_single_shot_rht_only` (~50 ms) restituisce CO₂ = 0 e T, RH validi. |
+| ~~REQ-001-09~~ | ~~Single shot~~ | **Rimandato** a una versione futura ([backlog](../backlog.md), decisione del 2026-12-03). |
+| ~~REQ-001-10~~ | ~~Single shot RHT-only~~ | **Rimandato** a una versione futura ([backlog](../backlog.md)). |
 | REQ-001-11 | Configurazione in RAM | In idle: temperature offset 2.0 °C, altitudine 100 m, ASC 0 → 1 vengono scritti e riletti correttamente. |
 | REQ-001-12 | Pressione durante la misura | `set_ambient_pressure(1013)` durante la misura periodica riceve ACK senza interrompere il flusso di letture. |
 | REQ-001-13 | Power management | `power_down` in idle, attesa 2 s, `wake_up` (nessun ACK atteso) + **30 ms** (la spec originale dice 20 ms; il datasheet SCD4x v1.5 Tab. 9 indica 30 ms); `get_serial_number` conferma il risveglio. |
@@ -30,7 +30,9 @@ Qualificare il sensore SCD41 con un firmware di test a riga di comando, eseguend
 | REQ-001-15 | Persistenza | `persist_settings` eseguito **una sola volta**: dopo 800 ms e un power cycle (o `reinit`) il parametro è conservato. |
 | REQ-001-16 | Forced recalibration | Dopo > 3 min di misura stabile, FRC restituisce un valore ≠ `0xFFFF`. |
 | REQ-001-17 | Factory reset | `perform_factory_reset` come **ultimo** comando, attesa 1200 ms: sensore consegnato in stato di fabbrica. |
-| REQ-001-18 | Go / No-Go | Superato solo se: self test = `0x0000`, zero errori CRC/NACK imprevisti, 4 modalità di misura + reattività coerenti, tutti i comandi rispondono come da datasheet. Esito registrato in `kb/tests/`. |
+| REQ-001-18 | Go / No-Go | Superato solo se: self test = `0x0000`, zero errori CRC/NACK imprevisti, misura periodica e low power + reattività coerenti, tutti i comandi della v1 rispondono come da datasheet. Esito registrato in `kb/tests/`. |
+| REQ-001-19 | Supporto ASC target (Q-06) | In idle: `get_automatic_self_calibration_target` (0x233F) riceve ACK con CRC valido → supportato; in quel caso `set` a 420 ppm e rilettura = 420, poi ripristino del valore iniziale (solo RAM, nessun `persist`). Se NACK → non supportato. L'esito chiude Q-06. |
+| REQ-001-20 | Libreria `scd41` | Componente IDF riusabile con API documentata per tutti i comandi della v1 (single shot escluso); controlla lo stato del sensore (idle / in misura) e rifiuta con `ESP_ERR_INVALID_STATE` i comandi ammessi solo in idle. |
 
 ## Vincoli
 

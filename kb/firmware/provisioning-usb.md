@@ -41,10 +41,15 @@ measure_mode = "low_power"
 temp_offset_c = 0.0
 altitude_m = 0
 asc_enabled = true
+
+[telemetry]
+publish_interval_s = 300
 ```
 
-Le chiavi esatte e i default sono da definire nella spec di produzione. Le chiavi della sezione
-`[sensor]` seguono quelle di [MQTT configurazione](mqtt-configurazione.md).
+Le chiavi esatte e i default sono da definire nella spec di produzione (la sezione `[telemetry]`
+dell'esempio è indicativa: `publish_interval_s` default 300 s, vedi
+[ADR-0004](../decisions/0004-telemetria-media-qos0.md)). Le chiavi di `[sensor]` e `publish_interval_s`
+seguono quelle di [MQTT configurazione](mqtt-configurazione.md). Non esiste più `retain_telemetry`.
 
 ## Flusso di `tools/provision.py`
 

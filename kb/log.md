@@ -74,3 +74,12 @@ ESP-IDF v6.1 installato in WSL2 (`~/esp/esp-idf`), esptool 5.7.0 su Windows, wra
 `tools/flash.ps1`. `hello_world` compila per esp32s2 (prima build 39 s, incrementale 1 s, 4 job). Target `linux`
 bloccato da `libbsd-dev` mancante (serve per T4). Pagine: [firmware/toolchain.md](firmware/toolchain.md),
 [tests/000-ambiente-e-board.md](tests/000-ambiente-e-board.md).
+
+## [2026-12-03] decisione | ADR-0004 telemetria e risposte alle domande aperte
+Telemetria v1: media delle letture valide ogni 300 s, QoS 0, nessun retain; solo periodic e low power
+([ADR-0004](decisions/0004-telemetria-media-qos0.md)). Chiuse Q-03, Q-04, Q-09; aggiunte spiegazioni e proposte a
+Q-06, Q-08, Q-12, Q-13; nuova Q-14 sui topic retained. Pagine toccate:
+[domande aperte](domande-aperte.md), [MQTT telemetria](firmware/mqtt-telemetria.md),
+[MQTT configurazione](firmware/mqtt-configurazione.md), [provisioning USB](firmware/provisioning-usb.md),
+[modalità di misura](scd41/modalita-di-misura.md), [calibrazione ASC](scd41/calibrazione-asc.md),
+[index.md](index.md).

@@ -1,7 +1,7 @@
 ---
 titolo: SCD41 — modalità di misura
 tag: [scd41, misura]
-fonti: [raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §2.3, raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §2.4, raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §4.3, https://github.com/Sensirion/embedded-i2c-scd4x, https://cdn.sparkfun.com/assets/9/7/5/7/0/Sensirion_SCD4x_Datasheet.pdf]
+fonti: [raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §2.3, raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §2.4, raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §4.3, decisions/0004-telemetria-media-qos0.md, https://github.com/Sensirion/embedded-i2c-scd4x, https://cdn.sparkfun.com/assets/9/7/5/7/0/Sensirion_SCD4x_Datasheet.pdf]
 aggiornato: 2026-12-03
 stato: bozza
 ---
@@ -33,10 +33,18 @@ Tutte le letture si ottengono con `read_measurement`. Codici hex: vedi [catalogo
 - All'avvio il firmware parte in Low Power Periodic (30 s), oppure in Periodic (5 s) se configurato.
 - Per fermare le misure periodiche: `stop_periodic_measurement`, poi attesa di 500 ms.
 
-## Selezione da Web UI
+## Modalità usate in v1
 
-La [Web UI](../firmware/web-ui.md) permette di scegliere fra `Periodic (5s)` e `Low Power Periodic (30s)`.
-Le modalità single shot non compaiono nella sezione Web UI descritta dalla specifica.
+Secondo l'[ADR-0004](../decisions/0004-telemetria-media-qos0.md):
+
+- si usano solo **periodic (5 s)** e **low power periodic (30 s)**; il default è **low power**;
+- il **single shot** non serve alla v1: sviluppo nel [backlog](../../specs/backlog.md) (B-01);
+- la cadenza low power è **fissa a 30 s**, decisa dal sensore: si usano tutte le letture, perché leggere
+  ogni 60 s scarterebbe un campione su due senza risparmiare energia;
+- la modalità si sceglie con la chiave `measure_mode` ([MQTT configurazione](../firmware/mqtt-configurazione.md));
+- la telemetria pubblica la media delle letture valide ogni 300 s ([MQTT telemetria](../firmware/mqtt-telemetria.md)).
+
+La specifica prevedeva la scelta nella [Web UI](../firmware/web-ui.md), rimandata alla v2.
 
 ## Fonti
 

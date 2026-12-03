@@ -28,6 +28,15 @@ L'**Automatic Self-Calibration** è attiva di default.
   non è documentato. Da considerare **non supportato ufficialmente**; l'aria fresca di riferimento è
   400 ppm ([DS] p.3, p.13). Decisione aperta: Q-06 in [domande aperte](../domande-aperte.md).
 
+## Cosa fa l'ASC target
+
+Il comando imposta il valore di CO₂ che l'ASC considera "aria fresca" (default 400 ppm). L'aria esterna oggi
+è ~420–430 ppm, quindi un target di 420 renderebbe l'ASC più accurata.
+
+**Verifica:** REQ-001-19 della spec 001 (test ACK + set/get, solo RAM). La decisione su `asc_target_ppm` in
+MQTT è Q-06; sulla relazione fra "una volta a settimana" e i periodi di 44 h / 156 h c'è una proposta in Q-08
+([domande aperte](../domande-aperte.md)).
+
 ## Comandi per target e periodi (driver [D])
 
 | Comando | Codice |
