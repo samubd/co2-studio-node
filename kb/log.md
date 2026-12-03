@@ -49,3 +49,16 @@ Scelto ESP-IDF nativo con il driver C ufficiale Sensirion (vedi
 indiretta e piano B esterno; cablaggio v1 definito. Pagine toccate: [stack tecnologico](firmware/stack-tecnologico.md),
 [libreria Arduino](scd41/libreria-arduino.md) (ora obsoleta), [cablaggio SCD41](hardware/cablaggio-scd41.md),
 [alimentazione hardware](hardware/alimentazione.md), [index.md](index.md).
+
+## [2026-12-03] decisione | ADR-0003 configurazione v1 senza Web UI
+Applicata alla KB la decisione di rimandare alla v2 Web UI, API REST, SoftAP e Basic Auth
+([ADR-0003](decisions/0003-configurazione-v1-senza-web-ui.md)): provisioning via USB da `config.toml`,
+parametri via MQTT `set`. La specifica originale resta immutabile; le pagine tematiche rappresentano la
+specifica vigente. Pagine create: [provisioning USB](firmware/provisioning-usb.md),
+[MQTT configurazione](firmware/mqtt-configurazione.md). Pagine modificate:
+[macchina a stati](firmware/macchina-a-stati.md), [Wi-Fi e provisioning](firmware/wifi-e-provisioning.md),
+[MQTT comandi](firmware/mqtt-comandi.md), [Web UI](firmware/web-ui.md), [API REST](firmware/api-rest.md),
+[sicurezza](firmware/sicurezza.md), [logging](firmware/logging.md),
+[principi architetturali](firmware/principi-architetturali.md), [resilienza](firmware/resilienza.md),
+[domande aperte](domande-aperte.md) (chiuse Q-02, Q-05, Q-07, Q-10; riformulata Q-06; aperta Q-13),
+[index.md](index.md).

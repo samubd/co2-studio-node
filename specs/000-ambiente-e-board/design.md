@@ -8,9 +8,9 @@
 | ID | Decisione | Motivo |
 | :--- | :--- | :--- |
 | D1 | **ESP-IDF nativo** (C, `idf.py`, CMake), versione bloccata. Candidate: ultima patch della linea 5.5 oppure 6.x; si sceglie in T1 confrontando le date di fine supporto. | Vedi ADR-0002. |
-| D2 | Installazione con l'**installer ufficiale Espressif** per Windows. Uno script `tools/idf.ps1` attiva l'ambiente e lancia `idf.py`. | Agenti e utente usano lo stesso comando da qualsiasi terminale, senza dover attivare l'ambiente a mano. |
-| D3 | **Console su USB CDC** (`CONFIG_ESP_CONSOLE_USB_CDC`), CLI basata su **`esp_console`** (registrazione e parsing dei comandi). La lettura delle righe è nostra: niente prompt né eco, così l'output resta leggibile da uno script. | Meno codice nostro da testare; formato delle risposte sotto controllo. |
-| D4 | **Test unitari Unity sulla board** con una test app IDF dedicata. | È il percorso ufficiale IDF; i test sul PC con target `linux` non funzionano su Windows. |
+| D2 | **Toolchain ibrida.** ESP-IDF installato **in WSL2** (Ubuntu 24.04, già presente) con lo script ufficiale `install.sh`. Flash e monitor **da Windows** con `esptool` (pip) usando i file generati dalla build (`flash_args`). Script `tools/idf.ps1` (lancia `idf.py` in WSL sulla cartella del repo) e `tools/flash.ps1` (esptool su Windows). | Linux è la piattaforma principale di IDF; build più veloci. Niente passthrough USB verso WSL (`usbipd`), scomodo con la USB nativa dell'S2 che si ricollega a ogni reset. Agenti e utente usano gli stessi comandi da un terminale Windows. |
+| D3 | **Console su USB CDC** (`CONFIG_ESP_CONSOLE_USB_CDC`), CLI basata su **`esp_console`** (registrazione e parsing dei comandi). La lettura delle righe è nostra: niente prompt né eco, così l'output resta leggibile da uno script. Il componente sarà riusato dal firmware di produzione per provisioning e diagnostica ([ADR-0003](../../kb/decisions/0003-configurazione-v1-senza-web-ui.md)). | Meno codice nostro da testare; formato delle risposte sotto controllo. |
+| D4 | **Test unitari sul PC** in WSL con il target `linux` di IDF, per la logica che non tocca l'hardware (lettura righe, formato `OK`/`ERR`, mappatura errori). Ciò che tocca l'hardware si verifica sulla board con lo script HIL (D6). | Test in pochi secondi, senza board: gli agenti li eseguono in autonomia a ogni modifica. |
 | D5 | *(Per la spec 001)* Driver del sensore: **`embedded-i2c-scd4x` v1.2.0** di Sensirion come componente, HAL nostro su `driver/i2c_master.h`. | Driver ufficiale con CRC-8 su ogni word e codici d'errore distinti. |
 | D6 | **Test automatici su hardware** con uno script Python (`pyserial`, già installato) che dialoga con la CLI. | Ogni step si ripete con un comando e il report finisce nella KB. |
 
@@ -27,9 +27,10 @@ firmware/
     sdkconfig.defaults       target esp32s2, console USB CDC, flash 4 MB, partizioni
     partitions.csv
     main/main.c              registrazione dei comandi e loop
-  test_app/                  progetto IDF con i test Unity dei componenti
+  test_host/                 progetto IDF (target linux) con i test Unity della logica pura
 tools/
-  idf.ps1                    wrapper: attiva ESP-IDF e lancia idf.py
+  idf.ps1                    wrapper: lancia idf.py dentro WSL sulla cartella del repo
+  flash.ps1                  flash da Windows con esptool usando flash_args della build
   hil/hil_000.py             test automatico su hardware della spec 000
   hil/requirements.txt       dipendenze Python (pyserial)
   kb_lint.py                 controllo della KB
@@ -88,4 +89,5 @@ I log di IDF (`ESP_LOGx`) escono sulla stessa console: un hook (`esp_log_set_vpr
 | :--- | :--- |
 | Dopo il flash la S2 resta in download mode e serve premere RST | Verificato in T4 e documentato in [USB e download mode](../../kb/hardware/usb-e-download-mode.md). |
 | La porta COM cambia o sparisce al reset | Lo script cerca la porta per VID:PID e riprova la connessione. |
-| Build lente su Windows (antivirus) | Se serve, esclusione di Defender per la cartella di IDF e per `firmware/*/build`, da concordare con l'utente. |
+| WSL ha 3.8 GB di RAM: una build con 20 job paralleli può esaurirla | Limitare i job di ninja nel wrapper; se non basta, l'utente può alzare la memoria in `.wslconfig`. |
+| Build lenta perché i sorgenti stanno su `D:\` (accesso da WSL tramite `/mnt/d`) | Cartella di build nel filesystem Linux (`idf.py -B ~/build/<progetto>`); `tools/flash.ps1` legge i binari da lì. Si misura in T1/T2. |

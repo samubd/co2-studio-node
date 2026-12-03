@@ -48,3 +48,7 @@ tmp/
 # --- Claude Code / oh-my-claudecode (stato locale) ---
 .claude/settings.local.json
 .omc/
+
+# --- Configurazione del nodo con credenziali (ADR-0003): nel repo solo config.example.toml ---
+config.toml
+**/config.toml

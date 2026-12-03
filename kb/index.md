@@ -8,6 +8,9 @@ Catalogo di tutte le pagine della KB. Convenzioni in [README.md](README.md), cro
   dell'utente (obiettivi, analisi SCD41, bring-up Step 0, firmware di produzione, MQTT, Web UI). Scritta per
   ESP32-S3: il target effettivo è il Wemos S2 mini.
 
+La specifica originale non si modifica: le modifiche decise sono negli ADR e nelle pagine tematiche, che
+rappresentano la specifica vigente.
+
 ## Hardware
 
 - [Wemos S2 mini](hardware/wemos-s2-mini.md): scheda tecnica della board (chip, regolatore, LED, pulsanti).
@@ -37,14 +40,16 @@ Catalogo di tutte le pagine della KB. Convenzioni in [README.md](README.md), cro
 ## Firmware
 
 - [Principi architetturali](firmware/principi-architetturali.md): puro trasduttore, nessuna logica decisionale, gestione locale.
-- [Stack tecnologico](firmware/stack-tecnologico.md): C/C++ con ESP-IDF o Arduino/PlatformIO, motivazioni.
-- [Macchina a stati](firmware/macchina-a-stati.md): INIT, WIFI_CONNECTING, AP_CONFIG_MODE, RUNNING con diagramma.
-- [Wi-Fi e provisioning](firmware/wifi-e-provisioning.md): SoftAP, captive portal, timeout 10 min, backoff, mDNS.
+- [Stack tecnologico](firmware/stack-tecnologico.md): C/C++ con ESP-IDF nativo (scelta fatta, ADR-0002), motivazioni.
+- [Macchina a stati](firmware/macchina-a-stati.md): INIT, UNPROVISIONED, WIFI_CONNECTING, RUNNING con diagramma (AP_CONFIG_MODE rimandato alla v2).
+- [Wi-Fi e provisioning](firmware/wifi-e-provisioning.md): provisioning v1 via USB, backoff infinito, mDNS (SoftAP rimandato alla v2).
+- [Provisioning via USB](firmware/provisioning-usb.md): `config.toml`, script `tools/provision.py`, CLI e salvataggio in NVS.
+- [MQTT configurazione](firmware/mqtt-configurazione.md): topic `set`, `set/result`, `config`, chiavi ammesse in v1.
 - [MQTT telemetria](firmware/mqtt-telemetria.md): base topic, status + LWT, payload JSON di telemetria.
-- [MQTT comandi](firmware/mqtt-comandi.md): topic `cmd/ambient_pressure` e `cmd/frc`.
+- [MQTT comandi](firmware/mqtt-comandi.md): topic `cmd/*` (pressione, FRC, reboot, OTA, factory reset sensore).
 - [Home Assistant discovery](firmware/home-assistant-discovery.md): auto-discovery opzionale dei 3 sensori.
-- [Web UI](firmware/web-ui.md): sezioni dell'interfaccia di management.
-- [API REST](firmware/api-rest.md): endpoint `/api/*` e password mai restituite in chiaro.
+- [Web UI](firmware/web-ui.md): sezioni dell'interfaccia di management (rimandata alla v2).
+- [API REST](firmware/api-rest.md): endpoint `/api/*` e password mai restituite in chiaro (rimandata alla v2).
 - [Resilienza](firmware/resilienza.md): TWDT e I2C bus recovery.
 - [Logging](firmware/logging.md): ring buffer di 50 eventi.
 - [Sicurezza](firmware/sicurezza.md): credenziali in NVS, Basic Auth, OTA, factory reset NVS.
@@ -57,6 +62,7 @@ Catalogo di tutte le pagine della KB. Convenzioni in [README.md](README.md), cro
 
 - [ADR-0001 — Target Wemos S2 mini](decisions/0001-target-wemos-s2-mini.md): scelta dell'S2 mini al posto dell'S3 e differenze (CPU, memoria, alimentazione, USB, pin, livelli I2C).
 - [ADR-0002 — Framework ESP-IDF nativo](decisions/0002-framework-esp-idf-nativo.md): ESP-IDF al posto di PlatformIO + Arduino, con il confronto fra le due opzioni.
+- [ADR-0003 — Configurazione v1 senza Web UI](decisions/0003-configurazione-v1-senza-web-ui.md): provisioning via USB da file TOML, parametri via MQTT set, niente AP né Web UI in v1.
 
 ## Test
 

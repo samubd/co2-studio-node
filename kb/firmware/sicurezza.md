@@ -1,40 +1,51 @@
 ---
 titolo: Firmware — sicurezza
 tag: [firmware, sicurezza, ota, nvs]
-fonti: [raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §4.5, raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §4.6]
+fonti: [raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §4.5, raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §4.6, decisions/0003-configurazione-v1-senza-web-ui.md]
 aggiornato: 2026-12-03
 stato: bozza
 ---
 
 # Firmware — sicurezza
 
+Le regole valide in v1 seguono [ADR-0003](../decisions/0003-configurazione-v1-senza-web-ui.md).
+
 ## Credenziali
 
 - Salvate in NVS.
-- Le password Wi-Fi e MQTT non sono mai restituite in chiaro da `GET /api/config`
-  ([API REST](api-rest.md)).
+- Si impostano **solo via USB** ([provisioning](provisioning-usb.md)); non si cambiano via MQTT.
+- `config get` le mostra mascherate (`***`) e `<base_topic>/config` non contiene segreti
+  ([MQTT configurazione](mqtt-configurazione.md)).
+- **Limite noto:** la NVS non è cifrata in v1 (flash encryption non prevista). Chi ha accesso fisico alla
+  board può leggere le credenziali.
 
 ## HTTP Basic Auth
 
-Opzionale, attivabile dalla sezione Sistema e sicurezza della [Web UI](web-ui.md). Credenziali di
-accesso e comportamento sugli endpoint non sono specificati.
+Non applicabile in v1: non c'è Web UI né API REST (rimandate alla v2).
 
 ## Aggiornamento OTA
 
-Upload di un file `.bin` dalla Web UI (endpoint `/api/ota`). Lo stack prevede supporto OTA
-dual-partition ([stack tecnologico](stack-tecnologico.md)).
+Via topic `cmd/ota` con payload `{"url": "..."}` ([MQTT comandi](mqtt-comandi.md)), con `esp_https_ota`.
+**Rollback automatico** se il nuovo firmware non conferma di funzionare (connessione MQTT riuscita). Il
+flash via USB resta sempre possibile. Lo stack prevede supporto OTA dual-partition
+([stack tecnologico](stack-tecnologico.md)).
 
 > **Delta S2 mini:** da valutare, vedi [ADR-0001](../decisions/0001-target-wemos-s2-mini.md).
 
-## Factory Reset NVS
+## Factory reset NVS
 
-Azione disponibile nella Web UI (*Factory Reset NVS*). Distinto dal
-[factory reset del sensore](../scd41/eeprom-e-persistenza.md), che agisce sull'SCD41.
-Cosa venga cancellato nel dettaglio non è indicato.
+Solo con il pulsante (> 5 s) o via USB; non via MQTT. Distinto dal
+[factory reset del sensore](../scd41/eeprom-e-persistenza.md) (`cmd/sensor_factory_reset`), che agisce
+sull'SCD41. Cosa venga cancellato nel dettaglio non è indicato.
+
+## Fonti
+
+- Specifica §4.5, §4.6; [ADR-0003](../decisions/0003-configurazione-v1-senza-web-ui.md).
 
 ## Vedi anche
 
-- [API REST](api-rest.md)
-- [Web UI](web-ui.md)
+- [Provisioning via USB](provisioning-usb.md)
+- [MQTT configurazione](mqtt-configurazione.md)
+- [MQTT comandi](mqtt-comandi.md)
 - [Stack tecnologico](stack-tecnologico.md)
 - [Wi-Fi e provisioning](wifi-e-provisioning.md)

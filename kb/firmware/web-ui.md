@@ -8,6 +8,8 @@ stato: bozza
 
 # Firmware — pagina web di management
 
+> **Rimandata alla v2** ([ADR-0003](../decisions/0003-configurazione-v1-senza-web-ui.md)). Pagina conservata come riferimento.
+
 Asset HTML/CSS/JS minificati e compressi in `gzip` in flash, zero dipendenze CDN. Comunicazione tramite
 [API REST](api-rest.md) JSON.
 

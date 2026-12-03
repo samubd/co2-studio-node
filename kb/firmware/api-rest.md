@@ -8,6 +8,8 @@ stato: bozza
 
 # Firmware — API REST
 
+> **Rimandata alla v2** ([ADR-0003](../decisions/0003-configurazione-v1-senza-web-ui.md)). Pagina conservata come riferimento.
+
 La [Web UI](web-ui.md) comunica con il firmware tramite API REST JSON.
 
 | Endpoint | Uso (dedotto dalla specifica) |

@@ -43,12 +43,14 @@ v1.2.0** (BSD-3-Clause) incluso come componente, con HAL sul driver `i2c_master`
 
 ## Conseguenze
 
-- Spec 000 rivista: installazione ESP-IDF al posto di PlatformIO; niente MinGW per ora; CLI basata su `esp_console`;
-  test unitari Unity eseguiti sulla board.
+- Spec 000 rivista: installazione ESP-IDF al posto di PlatformIO; niente MinGW; CLI basata su `esp_console`.
 - `sdkconfig.defaults` e tabella partizioni versionati nel repo.
-- Uno script wrapper (`tools/idf.ps1`) attiva l'ambiente IDF, così agenti e utente usano `idf.py` da qualsiasi terminale.
+- Script wrapper (`tools/idf.ps1`, `tools/flash.ps1`): agenti e utente lanciano build, test e flash da un terminale Windows.
 - La pagina [libreria Arduino](../scd41/libreria-arduino.md) resta solo come riferimento.
-- Test sul PC della logica pura (payload, backoff, macchina a stati): da rivalutare quando servirà (MinGW + CMake o WSL).
+- **Toolchain ibrida (aggiunta 2026-12-03):** l'utente ha WSL2 (Ubuntu 24.04). ESP-IDF si installa **in WSL**:
+  build più veloci e test sul PC con il target `linux` di IDF. Flash e test su hardware restano **su Windows**
+  (`esptool` + `pyserial`): così non serve il passthrough USB (`usbipd`), scomodo con la USB nativa dell'S2 che si
+  ricollega a ogni reset.
 
 ## Vedi anche
 
