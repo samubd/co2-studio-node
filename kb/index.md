@@ -32,7 +32,7 @@ Catalogo di tutte le pagine della KB. Convenzioni in [README.md](README.md), cro
 - [Power management](scd41/power-management.md): `power_down` / `wake_up`.
 - [Catalogo comandi](scd41/comandi.md): tutti i comandi con codici hex, attese del driver e discrepanze con la specifica.
 - [Conversioni](scd41/conversioni.md): formule raw → ppm/°C/%RH e range dei parametri.
-- [Libreria Arduino](scd41/libreria-arduino.md): libreria Sensirion v1.1.0, metodi e mappatura sui comandi.
+- [Libreria Arduino](scd41/libreria-arduino.md): non usata, riferimento (libreria Sensirion v1.1.0, metodi e mappatura sui comandi).
 
 ## Firmware
 
@@ -56,6 +56,7 @@ Catalogo di tutte le pagine della KB. Convenzioni in [README.md](README.md), cro
 ## Decisioni (ADR)
 
 - [ADR-0001 — Target Wemos S2 mini](decisions/0001-target-wemos-s2-mini.md): scelta dell'S2 mini al posto dell'S3 e differenze (CPU, memoria, alimentazione, USB, pin, livelli I2C).
+- [ADR-0002 — Framework ESP-IDF nativo](decisions/0002-framework-esp-idf-nativo.md): ESP-IDF al posto di PlatformIO + Arduino, con il confronto fra le due opzioni.
 
 ## Test
 

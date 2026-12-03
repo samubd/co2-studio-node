@@ -12,7 +12,7 @@ Un task è chiuso solo quando il suo test è passato e l'esito è registrato in 
 
 | Spec | Oggetto | Requisiti | Design | Task | Stato |
 | :--- | :--- | :---: | :---: | :---: | :--- |
-| [000-ambiente-e-board](000-ambiente-e-board/requirements.md) | Toolchain, firmware base su S2 mini, CLI seriale, I2C senza sensore | ✅ | ✅ | ✅ | In attesa di approvazione |
+| [000-ambiente-e-board](000-ambiente-e-board/requirements.md) | Toolchain ESP-IDF, firmware base su S2 mini, CLI seriale, bus I2C | ✅ | ✅ | ✅ | In attesa di approvazione (rivista per ESP-IDF) |
 | [001-bring-up-scd41](001-bring-up-scd41/requirements.md) | Qualifica completa del sensore SCD41 (Step 0 della spec originale) | ✅ | — | — | Requisiti in bozza; design dopo la 000 e con sensore collegato |
 
 Fonte di partenza: [kb/raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md](../kb/raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md).

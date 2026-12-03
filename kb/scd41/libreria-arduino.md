@@ -3,10 +3,12 @@ titolo: SCD41 — libreria Arduino Sensirion
 tag: [scd41, libreria, arduino]
 fonti: [https://github.com/Sensirion/arduino-i2c-scd4x]
 aggiornato: 2026-12-03
-stato: bozza
+stato: obsoleto
 ---
 
 # SCD41 — libreria Arduino Sensirion
+
+> **Non usata nel progetto:** si usa ESP-IDF nativo con il driver C ufficiale Sensirion, vedi [ADR-0002](../decisions/0002-framework-esp-idf-nativo.md). Pagina conservata come riferimento.
 
 ## Dati generali
 

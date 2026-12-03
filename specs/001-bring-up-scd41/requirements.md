@@ -15,7 +15,7 @@ Qualificare il sensore SCD41 con un firmware di test a riga di comando, eseguend
 | :--- | :--- | :--- |
 | REQ-001-01 | Rilevamento sul bus | `i2c scan` a 100 kHz trova `0x62`; test ripetuto a 400 kHz. |
 | REQ-001-02 | Integrità CRC-8 | 0 errori CRC su almeno 50 transazioni consecutive. |
-| REQ-001-03 | Stabilità alimentazione | VDD del sensore ≥ 3.3 V −5% durante i picchi IR (~205 mA). Vedi domanda aperta 1. |
+| REQ-001-03 | Stabilità alimentazione | Verifica indiretta (nessun oscilloscopio disponibile): 30 min di misura periodica a 5 s con 0 errori I2C/CRC e 0 reset della MCU per brown-out. Il soak test di 24 h con Wi-Fi attivo è rimandato al firmware di produzione. Se fallisce: alimentatore esterno a 3.3 V solo per il sensore, GND in comune (vedi [alimentazione](../../kb/hardware/alimentazione.md)). |
 | REQ-001-04 | Identificazione | Dopo `stop_periodic_measurement` + 500 ms, `get_serial_number` restituisce un seriale a 48 bit diverso da `0x000000000000` e `0xFFFFFFFFFFFF`. |
 | REQ-001-05 | Auto-diagnosi | `perform_self_test` (~10 s) restituisce esattamente `0x0000`. |
 | REQ-001-06 | Misura periodica 5 s | ≥ 10 letture consecutive a cadenza ~5 s, valori plausibili e stabili; prima lettura scartata; `get_data_ready_status` usato prima di ogni lettura. |
@@ -40,6 +40,8 @@ Qualificare il sensore SCD41 con un firmware di test a riga di comando, eseguend
 
 ## Domande aperte
 
-1. **REQ-001-03:** per vedere i picchi da ~205 mA serve un oscilloscopio. Se non è disponibile, propongo una
-   verifica indiretta: 30 minuti di misura periodica a 5 s senza brown-out della MCU e senza errori I2C/CRC.
-2. **REQ-001-16:** serve un riferimento noto per la FRC (es. aria esterna ≈ 420 ppm, o un secondo strumento).
+1. **REQ-001-16:** serve un riferimento noto per la FRC (es. aria esterna ≈ 420 ppm, o un secondo strumento).
+
+## Domande chiuse
+
+- **REQ-001-03** (2026-12-03): niente oscilloscopio. Si usa la verifica indiretta; v1 alimentata dal 3V3 della board.

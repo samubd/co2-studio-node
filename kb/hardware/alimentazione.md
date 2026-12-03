@@ -49,8 +49,21 @@ REQ-001-03.
 2. Limitare la potenza TX del Wi-Fi.
 3. Condensatori 100 µF + 100 nF vicino ai pin VDD/GND del sensore, come da spec §4.2.
 
+## Scelta per la v1
+
+Il sensore si alimenta dal **3V3 della board** (alimentazione standard).
+
+**Verifica indiretta.** Non c'è un oscilloscopio, quindi REQ-001-03 si verifica così:
+
+1. 30 min di misura periodica a 5 s con 0 errori I2C/CRC e 0 reset della MCU per brown-out;
+2. più avanti, un soak test di 24 h con Wi-Fi attivo.
+
+**Piano B.** Se i test falliscono: alimentatore esterno a 3,3 V solo per il sensore, con GND in comune con
+la board. Il cablaggio v1 è in [cablaggio SCD41](cablaggio-scd41.md).
+
 ## Fonti
 
+- Decisioni dell'utente del 2026-12-03 (scelta v1).
 - Specifica, §2.2, §3.1, §4.2.
 - [S] https://www.wemos.cc/en/latest/_static/files/sch_s2_mini_v1.0.0.pdf
 - [ME] Microne ME6211 datasheet V20: https://static.chipdip.ru/lib/787/DOC012787341.pdf (p.1, 5, 9)

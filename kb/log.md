@@ -42,3 +42,10 @@ datasheet v1.5: Q-06 torna fra le aperte. Pagine aggiornate: [comandi](scd41/com
 [alimentazione hardware](hardware/alimentazione.md), [cablaggio SCD41](hardware/cablaggio-scd41.md),
 [Wemos S2 mini](hardware/wemos-s2-mini.md), [pinout](hardware/pinout.md),
 [domande aperte](domande-aperte.md).
+
+## [2026-12-03] decisione | ADR-0002 ESP-IDF nativo, alimentazione e cablaggio v1
+Scelto ESP-IDF nativo con il driver C ufficiale Sensirion (vedi
+[ADR-0002](decisions/0002-framework-esp-idf-nativo.md)); alimentazione v1 dal 3V3 della board con verifica
+indiretta e piano B esterno; cablaggio v1 definito. Pagine toccate: [stack tecnologico](firmware/stack-tecnologico.md),
+[libreria Arduino](scd41/libreria-arduino.md) (ora obsoleta), [cablaggio SCD41](hardware/cablaggio-scd41.md),
+[alimentazione hardware](hardware/alimentazione.md), [index.md](index.md).
