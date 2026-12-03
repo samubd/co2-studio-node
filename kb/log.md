@@ -225,3 +225,7 @@ della FRC **sopravvive a un power cycle senza `persist_settings`** e il factory 
 l'[ADR-0005](decisions/0005-calibrazione-e-reset.md) nessuna eccezione alla regola "mai `persist_settings`".
 Sensore lasciato in stato di fabbrica. Pagine: [domande aperte](domande-aperte.md),
 [FRC](scd41/forced-recalibration.md), [EEPROM](scd41/eeprom-e-persistenza.md).
+
+## [2026-12-03] decisione | Spec 001 completata: GO
+REQ-001-18: **GO** (utente). Self test, zero errori I2C, misure coerenti, tutti i comandi conformi; REQ-001-03 (T4)
+rinunciato. Sensore in stato di fabbrica. [Esiti](tests/001-bring-up-scd41.md).

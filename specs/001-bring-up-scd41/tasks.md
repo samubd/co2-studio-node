@@ -1,6 +1,6 @@
 # 001 — Bring-up del sensore SCD41: task
 
-**Stato:** approvata (2026-12-03). Design: [design.md](design.md). Prerequisito: spec 000 completata.
+**Stato:** completata (2026-12-03), esito **GO**: [esiti](../../kb/tests/001-bring-up-scd41.md). Design: [design.md](design.md). Prerequisito: spec 000 completata.
 
 | # | Task | Requisiti | Agente | Test che chiude il task | Documentazione KB | Serve l'utente? |
 | :-: | :--- | :--- | :--- | :--- | :--- | :---: |
