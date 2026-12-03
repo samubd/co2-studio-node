@@ -1,0 +1,18 @@
+# Specifiche (spec-driven development)
+
+Ogni step del progetto ha una cartella `NNN-nome/` con tre documenti, scritti e approvati in quest'ordine:
+
+1. `requirements.md` — cosa si vuole ottenere; requisiti numerati (`REQ-NNN-xx`) con criteri di accettazione verificabili.
+2. `design.md` — come lo si realizza: decisioni, struttura del codice, pin, interfacce.
+3. `tasks.md` — task piccoli e ordinati; ognuno indica i requisiti che copre e il test che lo chiude.
+
+Un task è chiuso solo quando il suo test è passato e l'esito è registrato in `kb/tests/` e in `kb/log.md`.
+
+## Stato
+
+| Spec | Oggetto | Requisiti | Design | Task | Stato |
+| :--- | :--- | :---: | :---: | :---: | :--- |
+| [000-ambiente-e-board](000-ambiente-e-board/requirements.md) | Toolchain, firmware base su S2 mini, CLI seriale, I2C senza sensore | ✅ | ✅ | ✅ | In attesa di approvazione |
+| [001-bring-up-scd41](001-bring-up-scd41/requirements.md) | Qualifica completa del sensore SCD41 (Step 0 della spec originale) | ✅ | — | — | Requisiti in bozza; design dopo la 000 e con sensore collegato |
+
+Fonte di partenza: [kb/raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md](../kb/raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md).
