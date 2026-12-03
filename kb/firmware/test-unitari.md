@@ -1,7 +1,7 @@
 ---
 titolo: Test unitari sul PC (target linux)
 tag: [firmware, test, unity, linux, wsl]
-fonti: [../specs/000-ambiente-e-board/design.md D4, ../../firmware/test_host/main/test_measure.c, ../specs/001-bring-up-scd41/design.md, ../../firmware/test_host/main/test_scd41.c, tests/000-ambiente-e-board.md, ../../firmware/test_host/main/test_cli.c, ../../tools/idf.ps1]
+fonti: [../specs/000-ambiente-e-board/design.md D4, ../../firmware/test_host/main/test_measure.c, ../../firmware/test_host/main/test_netmgr_ui.c, ../specs/001-bring-up-scd41/design.md, ../../firmware/test_host/main/test_scd41.c, tests/000-ambiente-e-board.md, ../../firmware/test_host/main/test_cli.c, ../../tools/idf.ps1]
 aggiornato: 2026-12-03
 stato: verificato
 ---
@@ -50,6 +50,7 @@ firmware/test_host/
   main/test_config_schema.c schema della configurazione (spec 002 T1): default, tipi, range, vincoli, format, diff
   main/test_evlog.c     ring buffer degli eventi (spec 002 T1)
   main/test_measure.c   media del periodo e logica decisionale del task di misura (spec 002 T3)
+  main/test_netmgr_ui.c backoff, pulsante con debounce, pattern del LED (spec 002 T4)
   main/fake_hal.c/.h    HAL finto dell'SCD41: registra scritture, letture e attese, risponde con dati in coda
 ```
 
@@ -97,6 +98,18 @@ periodo vuoto, scadenza a `interval_s` (±1 ms), periodo successivo allineato, s
 chiusura forzata, reset, 60 campioni. Decisioni (6): recupero al terzo errore consecutivo, un successo azzera,
 attesa residua della FRC (`running_s` 0/60/179,999/180/500), ritentativo a 60 s, attesa residua del poll, errori
 simulati. Task, coda, FRC e recupero girano solo sulla board: [misura](misura.md).
+
+## Test di backoff, pulsante e LED (19, spec 002 T4)
+
+Totale oggi: **120 test** (101 + 19 di `test_netmgr_ui.c`), scritti prima dell'implementazione (rosso: 120 test, 15
+falliti con funzioni vuote; verde: 0 falliti). `netmgr` compila sul PC solo `backoff.c`, `ui` solo `button_logic.c` e
+`led_pattern.c`. Per `netmgr` il `CMakeLists.txt` usa `idf_build_get_property(target IDF_TARGET)` e non
+`CONFIG_IDF_TARGET_LINUX`: nella prima scansione dei requisiti i `CONFIG_*` non esistono e `mdns` (dipendenza solo
+board) non esiste su linux. Casi: backoff 0/5/10/30/60 e "per sempre" fino a `UINT32_MAX` (2); pulsante (9): < 5 s
+ignorato, 5 s con attesa e reset al rilascio (una sola volta), rilascio a 14 s, > 15 s annullato e rilascio senza
+effetto, nuova pressione dopo l'annullamento, rimbalzi all'inizio e alla fine, disturbo di 2 letture, glitch a metà
+pressione; LED (8): `INIT` spento, 2 lampi/2 s, 1 Hz, lampo di 50 ms ogni 10 s, 3 lampi/2 s, 10 Hz, priorità,
+periodicità. Dettagli: [LED e pulsante](led-e-pulsante.md), [Wi-Fi](wifi-e-provisioning.md).
 
 ## Test della libreria scd41 (14, spec 001 T1)
 

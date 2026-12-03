@@ -18,6 +18,8 @@ firmware/
   components/scd41/          scd41.c (libreria), scd41_logic.c (puro), sensirion_i2c_hal.c (HAL su i2c_bus), sensirion/ (driver Sensirion v1.2.0), include/scd41*.h
   components/config/         config_schema.c (puro), config_store.c (NVS), config_cli.c, include/config.h, include/config_schema.h
   components/evlog/          evlog_ring.c (puro), evlog.c, evlog_cli.c, include/evlog.h, include/evlog_ring.h
+  components/netmgr/         backoff.c (puro), netmgr.c (Wi-Fi, mDNS), include/backoff.h, include/netmgr.h
+  components/ui/             button_logic.c, led_pattern.c (puri), ui.c (task 20 ms), include/button_logic.h, include/led_pattern.h, include/ui.h
   components/measure/        measure_avg.c, measure_logic.c (puri), measure.c (task), measure_cli.c, Kconfig, include/measure.h, include/measure_avg.h, include/measure_logic.h
   components/cli/            cli.c, cli_line.c, cli_port.c (solo hardware), include/cli.h, include/cli_line.h
   test_host/                 progetto IDF (target linux) con i test Unity: main/test_main.c, main/test_cli.c, main/test_board.c, main/test_i2c.c, main/test_scd41.c, main/fake_hal.c
@@ -80,6 +82,12 @@ partizione OTA libero). Il `Kconfig` del componente definisce `CONFIG_NODE_DEBUG
 `firmware/bringup/version.txt` (`0.0.1-bringup`; `firmware/node/version.txt` = `0.1.0`): IDF lo legge come `PROJECT_VER`; a runtime si ottiene con
 `esp_app_get_description()->version`. Non dipende da `git describe` (che in WSL su `/mnt/d` può fallire per
 "dubious ownership").
+
+`netmgr` e `ui` (T4 della spec 002): Wi-Fi con backoff e mDNS ([Wi-Fi](wifi-e-provisioning.md)), pulsante BOOT e LED
+([LED e pulsante](led-e-pulsante.md)). Il `main.c` del nodo diventa la macchina a stati con il comando `status`
+([macchina a stati](macchina-a-stati.md)). `firmware/node/main/idf_component.yml` dichiara `espressif/mdns ^1.4.0`
+(il component manager lo scarica in `managed_components/`, ignorato da git; `dependencies.lock` si versiona).
+`node.bin` sale a ~0xD33B0 byte (~850 kB, 56% della partizione OTA libero).
 
 ## sdkconfig.defaults
 

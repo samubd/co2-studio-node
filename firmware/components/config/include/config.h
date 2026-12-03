@@ -30,6 +30,11 @@ bool config_is_provisioned(void);
 typedef void (*config_change_cb_t)(uint32_t changed_groups, void *ctx);
 esp_err_t config_register_change_cb(config_change_cb_t cb, void *ctx);
 
+/* Cancella il namespace di configurazione in NVS e riavvia dopo ~200 ms (evento `config: reset, riavvio`). Stessa
+ * funzione di `config reset --confirm` e del pulsante BOOT. ESP_ERR_INVALID_STATE se il timer
+ * del riavvio non parte, altro errore se la cancellazione NVS fallisce. */
+esp_err_t config_reset_and_reboot(void);
+
 /* Registra `config get|set|setx|save|discard|reset` (dopo cli_start()). */
 esp_err_t config_cli_register(void);
 

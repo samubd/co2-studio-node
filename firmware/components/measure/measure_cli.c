@@ -115,6 +115,8 @@ static cli_result_t cmd_telemetry(int argc, char **argv)
 }
 
 #ifdef CONFIG_NODE_DEBUG_CMDS
+static measure_debug_ext_t s_debug_ext;
+
 static cli_result_t cmd_debug(int argc, char **argv)
 {
     if (argc == 3 && strcmp(argv[1], "sensor_fail") == 0) {
@@ -129,9 +131,21 @@ static cli_result_t cmd_debug(int argc, char **argv)
         measure_debug_wdt_stall();
         return CLI_OK;
     }
+    if (s_debug_ext != NULL && s_debug_ext(argc, argv)) {
+        return CLI_OK;
+    }
     return CLI_ERR(CLI_ERR_INVALID_ARGS, "invalid_arguments");
 }
 #endif
+
+void measure_cli_set_debug_ext(measure_debug_ext_t ext)
+{
+#ifdef CONFIG_NODE_DEBUG_CMDS
+    s_debug_ext = ext;
+#else
+    (void)ext;
+#endif
+}
 
 esp_err_t measure_cli_register(void)
 {
@@ -142,7 +156,7 @@ esp_err_t measure_cli_register(void)
     err = cli_register("telemetry", "ultima media del periodo", cmd_telemetry);
 #ifdef CONFIG_NODE_DEBUG_CMDS
     if (err == ESP_OK) {
-        err = cli_register("debug", "debug sensor_fail <n> | debug wdt", cmd_debug);
+        err = cli_register("debug", "debug sensor_fail <n> | wdt | wifi_drop", cmd_debug);
     }
 #endif
     return err;

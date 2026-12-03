@@ -43,6 +43,11 @@ esp_err_t measure_sensor_factory_reset(void);
 /* Registra `sensor`, `sensor frc <ppm>`, `telemetry` e, con CONFIG_NODE_DEBUG_CMDS, `debug` (dopo cli_start()). */
 esp_err_t measure_cli_register(void);
 
+/* Estensione del comando `debug` per sottocomandi di altri moduli (es. `debug wifi_drop`, registrato da main):
+ * ext(argc, argv) con argv[0] = "debug"; true = sottocomando riconosciuto ed eseguito (risposta OK). */
+typedef bool (*measure_debug_ext_t)(int argc, char **argv);
+void measure_cli_set_debug_ext(measure_debug_ext_t ext);
+
 #ifdef __cplusplus
 }
 #endif

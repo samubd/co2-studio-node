@@ -145,27 +145,36 @@ static void restart_cb(void *arg)
     esp_restart();
 }
 
+esp_err_t config_reset_and_reboot(void)
+{
+    esp_err_t e = config_store_erase();
+    if (e != ESP_OK) {
+        ESP_LOGE(TAG, "cancellazione NVS fallita: %s", esp_err_to_name(e));
+        return e;
+    }
+    evlog_add("config: reset, riavvio");
+    /* Chi chiama (CLI) emette `OK` dopo il ritorno; il riavvio parte dal timer, come in `reboot`. */
+    static esp_timer_handle_t timer;
+    const esp_timer_create_args_t targs = { .callback = restart_cb, .name = "cfgreset" };
+    if (timer == NULL) {
+        if (esp_timer_create(&targs, &timer) != ESP_OK) {
+            return ESP_ERR_INVALID_STATE;
+        }
+    }
+    return esp_timer_start_once(timer, RESET_DELAY_MS * 1000ULL) == ESP_OK ? ESP_OK : ESP_ERR_INVALID_STATE;
+}
+
 static cli_result_t sub_reset(int argc, char **argv)
 {
     if (argc != 2 || strcmp(argv[1], "--confirm") != 0) {
         return CLI_ERR(CLI_ERR_INVALID_ARGS, "confirm_required");
     }
-    esp_err_t e = config_store_erase();
-    if (e != ESP_OK) {
-        ESP_LOGE(TAG, "cancellazione NVS fallita: %s", esp_err_to_name(e));
-        return CLI_ERR(CLI_ERR_HW_BASE, "nvs_error");
+    esp_err_t e = config_reset_and_reboot();
+    if (e == ESP_OK) {
+        return CLI_OK;
     }
-    evlog_add("config: reset, riavvio");
-    /* Dopo il ritorno la CLI emette `OK`; il riavvio parte dal timer, come in `reboot`. */
-    static esp_timer_handle_t timer;
-    const esp_timer_create_args_t targs = { .callback = restart_cb, .name = "cfgreset" };
-    if (timer == NULL && esp_timer_create(&targs, &timer) != ESP_OK) {
-        return CLI_ERR(CLI_ERR_HW_BASE, "reboot_error");
-    }
-    if (esp_timer_start_once(timer, RESET_DELAY_MS * 1000ULL) != ESP_OK) {
-        return CLI_ERR(CLI_ERR_HW_BASE, "reboot_error");
-    }
-    return CLI_OK;
+    /* ESP_ERR_INVALID_STATE = timer del riavvio; altrimenti la cancellazione NVS */
+    return CLI_ERR(CLI_ERR_HW_BASE, e == ESP_ERR_INVALID_STATE ? "reboot_error" : "nvs_error");
 }
 
 static cli_result_t cmd_config(int argc, char **argv)

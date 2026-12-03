@@ -1,0 +1,3 @@
+## Dipendenze del component manager (D6 della spec 002): mDNS non e' piu' nel core di IDF.
+dependencies:
+  espressif/mdns: "^1.4.0"

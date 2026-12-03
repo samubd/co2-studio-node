@@ -43,8 +43,9 @@ rappresentano la specifica vigente.
 
 - [Principi architetturali](firmware/principi-architetturali.md): puro trasduttore, nessuna logica decisionale, gestione locale.
 - [Stack tecnologico](firmware/stack-tecnologico.md): C/C++ con ESP-IDF nativo (scelta fatta, ADR-0002), motivazioni.
-- [Macchina a stati](firmware/macchina-a-stati.md): INIT, UNPROVISIONED, WIFI_CONNECTING, RUNNING con diagramma (AP_CONFIG_MODE rimandato alla v2).
-- [Wi-Fi e provisioning](firmware/wifi-e-provisioning.md): provisioning v1 via USB, backoff infinito, mDNS (SoftAP rimandato alla v2).
+- [Macchina a stati](firmware/macchina-a-stati.md): INIT, UNPROVISIONED, WIFI_CONNECTING, RUNNING con diagramma; implementazione in `main.c`, comando `status`, D4 (AP_CONFIG_MODE rimandato alla v2).
+- [Wi-Fi e provisioning](firmware/wifi-e-provisioning.md): provisioning v1 via USB, componente `netmgr` (backoff 5/10/30/60 s infinito, IP statico, `debug wifi_drop`), mDNS, prove sulla board (SoftAP rimandato alla v2).
+- [LED e pulsante](firmware/led-e-pulsante.md): componente `ui`: debounce a 3 letture, reset della configurazione fra 5 e 15 s, pattern e priorità del LED.
 - [Provisioning via USB](firmware/provisioning-usb.md): `config.toml`, script `tools/provision.py`, CLI e salvataggio in NVS.
 - [MQTT configurazione](firmware/mqtt-configurazione.md): topic `set`, `set/result`, `config`, chiavi ammesse in v1.
 - [MQTT telemetria](firmware/mqtt-telemetria.md): base topic, status + LWT, payload JSON di telemetria.
@@ -52,7 +53,7 @@ rappresentano la specifica vigente.
 - [Home Assistant discovery](firmware/home-assistant-discovery.md): auto-discovery opzionale dei 3 sensori.
 - [Web UI](firmware/web-ui.md): sezioni dell'interfaccia di management (rimandata alla v2).
 - [API REST](firmware/api-rest.md): endpoint `/api/*` e password mai restituite in chiaro (rimandata alla v2).
-- [Resilienza](firmware/resilienza.md): TWDT (30 s, panico) e recupero del bus I2C con fault e nuovo tentativo, verificati sulla board.
+- [Resilienza](firmware/resilienza.md): TWDT (30 s) con riavvio anche a porta chiusa, console USB muta dopo i riavvii senza host (causa e rimedi), recupero del bus I2C.
 - [Logging](firmware/logging.md): ring buffer di 50 eventi, componente `evlog`, comando `log`.
 - [Sicurezza](firmware/sicurezza.md): credenziali in NVS, Basic Auth, OTA, factory reset NVS.
 - [Toolchain](firmware/toolchain.md): ESP-IDF v6.1 in WSL2 + esptool su Windows, date di supporto, `tools/idf.ps1` e `tools/flash.ps1`, limite dei job, tempi di build.
@@ -63,7 +64,7 @@ rappresentano la specifica vigente.
 - [Test HIL spec 001](firmware/test-hil-001.md): `tools/hil/hil_001.py`: opzioni, fasi A–D (E da fare con l'utente), soglie, report e CSV della fase D.
 - [Test HIL spec 002](firmware/test-hil-002.md): `tools/hil/hil_002.py`: fase A automatica, fase B con l'utente (pulsante, LED), soak 2 h in due tempi (`--soak-start`/`--soak-end`), regole della porta e riservatezza.
 - [Test HIL](firmware/test-hil.md): `tools/hil/hil_000.py`, test automatico su hardware della spec 000: opzioni (`--interactive`, `--button-window`), esiti PASS/FAIL/MANUAL, report.
-- [Test unitari sul PC](firmware/test-unitari.md): progetto `test_host` (target linux, `--preview`) con Unity, comandi in WSL, tempi, come aggiungere test; libreria scd41 con HAL finto; config e evlog, media e logica di `measure` (101 test in tutto).
+- [Test unitari sul PC](firmware/test-unitari.md): progetto `test_host` (target linux, `--preview`) con Unity, comandi in WSL, tempi, come aggiungere test; libreria scd41 con HAL finto; config e evlog, media e logica di `measure` (120 test in tutto).
 - [Configurazione in NVS](firmware/configurazione-nvs.md): chiavi, tipi e default, CLI `config get/set/setx/save/discard/reset`, blob NVS con versione, callback, `device_id`.
 - [Misura](firmware/misura.md): componente `measure`: task unico proprietario dell'SCD41, media del periodo, coda comandi, FRC (Q-01), recupero I2C, watchdog, comandi `sensor`/`telemetry`/`debug`.
 - [Build e flash](firmware/build-e-flash.md): comandi `tools/idf.ps1` / `tools/flash.ps1`, opzioni di reset dopo il flash, tempi misurati.

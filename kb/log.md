@@ -236,3 +236,13 @@ I2C con fault e ritentativo a 60 s, TWDT a 30 s con panico, comandi `sensor`/`te
 (15 nuovi), prova sulla board: media, recupero, fault e `reset_reason=task_wdt` verificati; `sensor frc` rimandato a T6.
 Q-01 chiusa in [domande aperte](domande-aperte.md). Pagine: [misura](firmware/misura.md),
 [resilienza](firmware/resilienza.md), [esiti](tests/002-nodo-base.md).
+
+## [2026-12-03] test | Spec 002 T4: netmgr, ui, macchina a stati e `status` (parziale)
+
+Componenti `netmgr` (Wi-Fi, backoff 5/10/30/60 s, mDNS, IP statico non provato) e `ui` (pulsante, LED), macchina a stati
+e `status` in `main.c`, evento `boot prev_reset_reason=`. 120 test sul PC (19 nuovi). Sulla board: provisioning, `running`,
+mDNS, `wifi_drop`, backoff verificati. Il watchdog riavvia anche a porta chiusa (la diagnosi di T3 era sbagliata: a restare
+muta è la console USB dopo i riavvii senza host); nessun rimedio nel firmware ha funzionato e uno ha reso `COM58`
+inutilizzabile fino a un nuovo collegamento. Pagine: [Wi-Fi](firmware/wifi-e-provisioning.md),
+[LED e pulsante](firmware/led-e-pulsante.md), [macchina a stati](firmware/macchina-a-stati.md),
+[resilienza](firmware/resilienza.md), [esiti](tests/002-nodo-base.md).
