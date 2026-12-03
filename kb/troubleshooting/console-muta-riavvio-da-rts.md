@@ -44,7 +44,8 @@ ciclo 3): PASS 5/5 sia col firmware diagnostico (`boot` costante) sia col firmwa
 ## Note per T4 e per gli script
 
 - `fgetc(stdin)` sulla console USB CDC non è bloccante: restituisce `EOF` quando non ci sono dati (~100/s con il
-  `vTaskDelay(10)` del bring-up). La CLI di T4 deve usare una lettura bloccante o `esp_console`.
+  `vTaskDelay(10)` del bring-up). **Risolto in T4:** la CLI usa `read()` con stdin reso bloccante via `fcntl`
+  ([CLI, protocollo](../firmware/cli-protocollo.md)).
 - Nei primi istanti dopo l'apertura alcuni byte si perdono (righe `# hb` troncate) e il banner di avvio non arriva
   se nessuno ha la porta aperta: i test non devono contarci; da qui il `settle` + `reset_input_buffer()`.
 - Il firmware di produzione dovrebbe restare tollerante alla riconnessione dell'host.

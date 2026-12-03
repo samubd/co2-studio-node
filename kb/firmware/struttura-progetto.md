@@ -1,7 +1,7 @@
 ---
 titolo: Struttura del progetto firmware
 tag: [firmware, esp-idf, struttura, partizioni]
-fonti: [../specs/000-ambiente-e-board/design.md, tests/000-ambiente-e-board.md, https://docs.espressif.com/projects/esp-idf/en/stable/esp32s2/api-guides/build-system.html]
+fonti: [../specs/000-ambiente-e-board/design.md, cli-protocollo.md, tests/000-ambiente-e-board.md, https://docs.espressif.com/projects/esp-idf/en/stable/esp32s2/api-guides/build-system.html]
 aggiornato: 2026-12-03
 stato: bozza
 ---
@@ -13,6 +13,8 @@ Creata in T2 della [spec 000](../../specs/000-ambiente-e-board/design.md). Toolc
 ```text
 firmware/
   components/board/          board.c, include/board.h, include/board_pins.h
+  components/cli/            cli.c, cli_line.c, cli_port.c (solo hardware), include/cli.h, include/cli_line.h
+  test_host/                 progetto IDF (target linux) con i test Unity: main/test_main.c, main/test_cli.c
   bringup/                   progetto IDF del firmware di test
     CMakeLists.txt  version.txt  sdkconfig.defaults  partitions.csv
     main/main.c  main/CMakeLists.txt
@@ -31,6 +33,10 @@ PRIV_REQUIRES ...)`) e, nel `main/CMakeLists.txt` del progetto, il nome in `PRIV
 `board` (T2): `board_pins.h` con SDA 33, SCL 35, LED 15 (attivo alto), pulsante 0 (attivo basso);
 `board_led_init()` e `board_led_set(bool)`. Pin e motivazioni: [pinout](../hardware/pinout.md).
 
+`cli` (T4): lettura righe da USB CDC, `esp_console`, formato `OK`/`ERR`, `help` e `ping`; il bring-up la avvia con
+`cli_start()`. Protocollo e API: [CLI](cli-protocollo.md). `test_host` (T4): test sul PC, vedi
+[test unitari](test-unitari.md).
+
 ## Versione del firmware
 
 `firmware/bringup/version.txt` (`0.0.1-bringup`): IDF lo legge come `PROJECT_VER`; a runtime si ottiene con
@@ -43,6 +49,7 @@ PRIV_REQUIRES ...)`) e, nel `main/CMakeLists.txt` del progetto, il nome in `PRIV
 | :--- | :--- | :--- |
 | `CONFIG_IDF_TARGET` | `esp32s2` | [ADR-0001](../decisions/0001-target-wemos-s2-mini.md) |
 | `CONFIG_ESP_CONSOLE_USB_CDC` | y | USB nativa, niente UART-USB |
+| `CONFIG_ESP_CONSOLE_USB_CDC_RX_BUF_SIZE` | 512 (default 64) | righe da 128+ caratteri in raffica: con 64 si perdevano byte ([CLI](cli-protocollo.md)) |
 | `CONFIG_ESPTOOLPY_FLASHSIZE_4MB` | y | flash dell'S2 mini |
 | `CONFIG_PARTITION_TABLE_CUSTOM(_FILENAME)` | y, `partitions.csv` | doppia app OTA |
 | `CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH` | y | diagnostica dei crash |
@@ -62,16 +69,13 @@ Il target nei defaults non basta: la prima volta serve `set-target esp32s2` (poi
 
 Fine a 0x3F0000 su 4 MB (0x400000): restano 64 KB liberi in coda. Il bootloader sta a 0x1000 (S2) e la tabella a 0x8000.
 
-## main.c del bring-up (T2)
+## main.c del bring-up
 
-Banner `# co2-studio-node bringup <versione>`; LED lampeggiante a 500 ms nel task principale; un task
-`console` legge righe da `stdin` con `fgetc` (nessun prompt, nessuna eco): `ping` → `OK`, altro →
-`ERR 1 unknown_command`; righe vuote ignorate. Con `CONFIG_ESP_CONSOLE_USB_CDC` IDF registra già
-`stdin/stdout` sul VFS CDC-ACM (`esp_stdio/stdio_port.c`: `cdcacm_vfs_dev_port_init`, rx CR, tx CRLF).
-`esp_console_new_repl_usb_cdc()` in `components/console/esp_console_repl_chip.c` non fa altro che
-`esp_console_new_repl_stdio()`: la lettura di `stdin` è quindi la stessa. Dettaglio: rx in modalità CR converte
-`\r` in `\n`, quindi `\r\n` produce una riga vuota (ignorata); in tx ogni `\n` esce come `\r\n`.
-Limiti rinviati a T4: riga > 128 caratteri (ora troncata in silenzio, `ERR 3` da fare).
+Banner `# co2-studio-node bringup <versione>`; LED lampeggiante a 500 ms nel task principale; la console è il
+componente [`cli`](cli-protocollo.md) avviato con `cli_start()`. Dal T4 sostituisce la console provvisoria di T2
+(task con `fgetc` in polling, `ping` e `ERR 1`). Con `CONFIG_ESP_CONSOLE_USB_CDC` IDF registra già `stdin/stdout`
+sul VFS CDC-ACM (`esp_stdio/stdio_port.c`); in rx `\r` diventa `\n`, quindi `\r\n` produce una riga vuota
+(ignorata); in tx ogni `\n` esce come `\r\n`. Il limite di 128 caratteri e `ERR 3` sono in T4.
 
 ## Vedi anche
 

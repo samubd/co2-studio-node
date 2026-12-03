@@ -1,0 +1,19 @@
+/* Esecuzione dei test Unity sul PC (target linux): app_main esegue tutti i test ed esce con 0 se passano. */
+#include <stdio.h>
+#include <stdlib.h>
+
+#include "unity.h"
+
+void setUp(void) {}
+void tearDown(void) {}
+
+void run_cli_tests(void);
+
+void app_main(void)
+{
+    UNITY_BEGIN();
+    run_cli_tests();
+    int failures = UNITY_END();
+    fflush(stdout);
+    exit(failures == 0 ? 0 : 1);
+}

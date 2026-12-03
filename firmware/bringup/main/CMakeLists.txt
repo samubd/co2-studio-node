@@ -1,3 +1,3 @@
 idf_component_register(SRCS "main.c"
                        INCLUDE_DIRS "."
-                       PRIV_REQUIRES board esp_app_format esp_timer)
+                       PRIV_REQUIRES board cli esp_app_format esp_timer)

@@ -2,6 +2,9 @@ CONFIG_IDF_TARGET="esp32s2"
 
 # Console su USB CDC nativa (l'S2 mini non ha convertitore USB-UART)
 CONFIG_ESP_CONSOLE_USB_CDC=y
+# Buffer RX da 512 byte (default 64): una riga di 128+ caratteri arriva in raffica e con 64 byte i
+# caratteri in eccesso (anche il newline) andavano persi mentre il task della CLI era in attesa.
+CONFIG_ESP_CONSOLE_USB_CDC_RX_BUF_SIZE=512
 
 # Flash 4 MB e tabella delle partizioni custom
 CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y

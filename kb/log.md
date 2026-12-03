@@ -129,3 +129,11 @@ discovery; discovery QoS 1 + retain. Variante del modulo: SCD41, PCB blu (da ver
 spec 001). Pagine toccate: [domande aperte](domande-aperte.md), [MQTT comandi](firmware/mqtt-comandi.md),
 [MQTT telemetria](firmware/mqtt-telemetria.md), [HA discovery](firmware/home-assistant-discovery.md),
 [modulo SCD41 TENSTAR](hardware/modulo-scd41-tenstar.md).
+
+## [2026-12-03] test | Spec 000 T4: componente `cli`
+T4 PASS. Componente `firmware/components/cli` (line reader, `esp_console`, formato OK/ERR, `help`, `ping`,
+hook dei log con `#`, stdin bloccante) scritto test-first: 17 test Unity sul PC (target linux) verdi;
+sulla board `tools/hil/cli_smoke.py` 12/12 e `tools/hil/reopen_test.py` 5/5 (REQ-000-04). Trovato e
+corretto: buffer RX USB CDC da 64 byte troppo piccolo per righe lunghe in raffica → 512 byte.
+Pagine: [CLI, protocollo](firmware/cli-protocollo.md), [test unitari](firmware/test-unitari.md),
+[struttura](firmware/struttura-progetto.md), [esiti spec 000](tests/000-ambiente-e-board.md).
