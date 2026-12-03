@@ -1,6 +1,6 @@
 # 001 — Bring-up del sensore SCD41: design
 
-**Stato:** in attesa di approvazione. **Requisiti:** [requirements.md](requirements.md).
+**Stato:** approvata (2026-12-03). **Requisiti:** [requirements.md](requirements.md).
 **Si appoggia a:** spec [000](../000-ambiente-e-board/design.md) (CLI, bus I2C, script HIL), [ADR-0002](../../kb/decisions/0002-framework-esp-idf-nativo.md).
 
 ## Decisioni

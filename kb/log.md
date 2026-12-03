@@ -68,3 +68,9 @@ Flag di telemetria e discovery ora sono chiavi di `<base_topic>/set`; FRC in v1 
 `cmd/reboot` con payload vuoto. Pagine toccate: [firmware/mqtt-telemetria.md](firmware/mqtt-telemetria.md),
 [firmware/home-assistant-discovery.md](firmware/home-assistant-discovery.md),
 [firmware/mqtt-comandi.md](firmware/mqtt-comandi.md), [scd41/forced-recalibration.md](scd41/forced-recalibration.md).
+
+## [2026-12-03] test | Spec 000 — T1 toolchain completato
+ESP-IDF v6.1 installato in WSL2 (`~/esp/esp-idf`), esptool 5.7.0 su Windows, wrapper `tools/idf.ps1` e
+`tools/flash.ps1`. `hello_world` compila per esp32s2 (prima build 39 s, incrementale 1 s, 4 job). Target `linux`
+bloccato da `libbsd-dev` mancante (serve per T4). Pagine: [firmware/toolchain.md](firmware/toolchain.md),
+[tests/000-ambiente-e-board.md](tests/000-ambiente-e-board.md).

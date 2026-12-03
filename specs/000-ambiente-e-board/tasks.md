@@ -1,6 +1,6 @@
 # 000 — Ambiente di sviluppo e firmware base: task
 
-**Stato:** in attesa di approvazione. Design: [design.md](design.md).
+**Stato:** approvata (2026-12-03). Design: [design.md](design.md).
 
 Lo sviluppo e il test di ogni task sono affidati all'agente indicato; il modello principale rivede. Un task è
 chiuso quando il test è passato e l'esito è registrato in `kb/tests/000-ambiente-e-board.md` e in `kb/log.md`;

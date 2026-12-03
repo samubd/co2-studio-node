@@ -1,6 +1,6 @@
 # 000 — Ambiente di sviluppo e firmware base sul Wemos S2 mini: requisiti
 
-**Stato:** in attesa di approvazione.
+**Stato:** approvata (2026-12-03).
 **Fonte:** §3 e §4.1–4.2 della [specifica originale](../../kb/raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md);
 target hardware da [ADR-0001](../../kb/decisions/0001-target-wemos-s2-mini.md).
 

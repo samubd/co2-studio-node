@@ -53,6 +53,7 @@ rappresentano la specifica vigente.
 - [Resilienza](firmware/resilienza.md): TWDT e I2C bus recovery.
 - [Logging](firmware/logging.md): ring buffer di 50 eventi.
 - [Sicurezza](firmware/sicurezza.md): credenziali in NVS, Basic Auth, OTA, factory reset NVS.
+- [Toolchain](firmware/toolchain.md): ESP-IDF v6.1 in WSL2 + esptool su Windows, date di supporto, `tools/idf.ps1` e `tools/flash.ps1`, limite dei job, tempi di build.
 
 ## Domande aperte
 
@@ -66,7 +67,7 @@ rappresentano la specifica vigente.
 
 ## Test
 
-_(nessuna pagina)_
+- [Esiti spec 000](tests/000-ambiente-e-board.md): una riga per task con test, esito ed evidenza.
 
 ## Troubleshooting
 

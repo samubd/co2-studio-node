@@ -1,6 +1,6 @@
 # 000 — Ambiente di sviluppo e firmware base: design
 
-**Stato:** in attesa di approvazione (rivisto dopo [ADR-0002](../../kb/decisions/0002-framework-esp-idf-nativo.md): ESP-IDF nativo).
+**Stato:** approvato (2026-12-03; rivisto dopo [ADR-0002](../../kb/decisions/0002-framework-esp-idf-nativo.md): ESP-IDF nativo).
 **Requisiti:** [requirements.md](requirements.md). **Target:** [ADR-0001](../../kb/decisions/0001-target-wemos-s2-mini.md).
 
 ## Decisioni

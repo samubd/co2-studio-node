@@ -1,6 +1,6 @@
 # 001 — Bring-up del sensore SCD41: task
 
-**Stato:** in attesa di approvazione. Design: [design.md](design.md). Prerequisito: spec 000 completata.
+**Stato:** approvata (2026-12-03). Design: [design.md](design.md). Prerequisito: spec 000 completata.
 
 | # | Task | Requisiti | Agente | Test che chiude il task | Documentazione KB | Serve l'utente? |
 | :-: | :--- | :--- | :--- | :--- | :--- | :---: |
