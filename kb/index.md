@@ -58,6 +58,7 @@ rappresentano la specifica vigente.
 - [Struttura del progetto firmware](firmware/struttura-progetto.md): cartelle `firmware/components` e `firmware/bringup`, sdkconfig.defaults, tabella delle partizioni (OTA + coredump).
 - [CLI su USB CDC — protocollo](firmware/cli-protocollo.md): formato OK/ERR, codici 1/2/3/10+, API `cli_register`, hook dei log, lettura bloccante, buffer RX da 512 byte.
 - [Bus I2C](firmware/i2c.md): componente `i2c_bus` (SDA 33, SCL 35, 100/400 kHz), API per il driver SCD41 (frequenza per device), comandi `i2c scan`/`freq`, timeout di probe 30 ms (tick FreeRTOS da 10 ms), risultati con l'SCD41.
+- [Test HIL](firmware/test-hil.md): `tools/hil/hil_000.py`, test automatico su hardware della spec 000: opzioni (`--interactive`, `--button-window`), esiti PASS/FAIL/MANUAL, report.
 - [Test unitari sul PC](firmware/test-unitari.md): progetto `test_host` (target linux, `--preview`) con Unity, comandi in WSL, tempi, come aggiungere test.
 - [Build e flash](firmware/build-e-flash.md): comandi `tools/idf.ps1` / `tools/flash.ps1`, opzioni di reset dopo il flash, tempi misurati.
 
@@ -77,6 +78,7 @@ rappresentano la specifica vigente.
 ## Test
 
 - [Esiti spec 000](tests/000-ambiente-e-board.md): una riga per task con test, esito ed evidenza.
+- [Report HIL spec 000 del 2026-12-03](tests/000-hil-report-2026-12-03.md): esito per requisito di REQ-000-04…09 sulla board, log e conferme dell'utente.
 
 ## Troubleshooting
 

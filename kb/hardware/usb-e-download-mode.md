@@ -29,6 +29,18 @@ Upload a 921600 baud con "1200 bps touch" per entrare in download mode [P].
 (la console CDC di IDF usa lo stack USB della ROM). Il PID quindi **non** dice in che stato è la board. Criterio
 affidabile: inviare `ping\n`; se risponde `OK` gira l'app. Il numero COM cambia a ogni enumerazione.
 
+**Il numero di serie USB aiuta solo in parte.** Download mode entrata **da hardware** (BOOT+RST): la ROM si
+presenta con `SER=0` (COM57). Download mode richiesta **dall'app** (sequenza DTR/RTS, vedi sotto): la console IDF
+attiva la "USB persist", quindi la board resta su **COM58 con `SER=<MAC>`**, come l'app, ma non risponde a `ping`.
+Il criterio resta `ping`. Osservato il 2026-12-03:
+
+- BOOT+RST accidentale → COM57 `SER=0`; uscita senza pulsanti con
+  `python -m esptool --chip esp32s2 -p COM57 --after hard-reset chip-id` (esptool 5.7: "Hard resetting with a
+  watchdog", nessun codice 43) → app su COM58, `OK`.
+- Subito dopo, una verifica con un vecchio script che impostava RTS **dopo** `open()` ha rimandato la board in
+  download mode restando su COM58: tutta la prova HIL successiva è fallita fino al `reboot` dello script
+  ([troubleshooting](../troubleshooting/console-muta-riavvio-da-rts.md)). Usare solo `tools/hil/serial_console.py`.
+
 | Fase | Porta | VID:PID | Note |
 | :--- | :--- | :--- | :--- |
 | Firmware di fabbrica | COM56 | `303A:80C2` | composito, `SER=0` |

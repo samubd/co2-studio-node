@@ -155,3 +155,17 @@ T6 PASS. Componente `i2c_bus` (driver `i2c_master`, SDA 33 / SCL 35, 100 kHz di 
 la frequenza è per device. Pagine: [bus I2C](firmware/i2c.md), [CLI](firmware/cli-protocollo.md),
 [modulo SCD41](hardware/modulo-scd41-tenstar.md), [esiti spec 000](tests/000-ambiente-e-board.md);
 nota sul debounce del pulsante in [sicurezza](firmware/sicurezza.md).
+
+## [2026-12-03] test | Spec 000 T7: test HIL completo
+T7 PASS. `tools/hil/hil_000.py` esegue REQ-000-04…09 e il reboot e scrive il report
+([000-hil-report-2026-12-03](tests/000-hil-report-2026-12-03.md)): nessun FAIL; pulsante PASS con
+`--button-window` (4 pressioni); LED confermato dall'utente. Due esecuzioni non valide (RST premuto per errore;
+board rimandata in download mode da un vecchio script non sicuro, ora cancellato). Lo script ora ha un controllo
+preliminare (`ping`, exit 2), gestisce la perdita della porta e dà riscontro col LED durante la finestra del
+pulsante ([test HIL](firmware/test-hil.md)). Nota in [USB e download mode](hardware/usb-e-download-mode.md):
+la download mode richiesta dall'app resta sulla stessa COM con lo stesso seriale ("USB persist").
+
+## [2026-12-03] lint | Spec 000 T8: kb_lint.py, spec 000 completata
+`tools/kb_lint.py`: link rotti (ignorando il codice, controllo di maiuscole/minuscole per GitHub), pagine fuori
+indice, frontmatter, lunghezza; prova negativa superata. Lint della KB: 0 errori. Spec 000 completata
+(T1–T8 PASS); push su GitHub. Convenzione aggiornata in [README](README.md).

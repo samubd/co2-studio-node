@@ -51,7 +51,9 @@ Le cartelle vengono create quando serve la prima pagina, non prima.
 3. **Documentazione di un passaggio** (dopo ogni task): aggiorna le pagine toccate, aggiungi il report
    in `tests/` e una voce in `log.md`.
 4. **Lint** (a fine di ogni step): cerca link rotti, pagine orfane non presenti in `index.md`,
-   contraddizioni fra pagine, pagine troppo lunghe e informazioni superate dal codice.
+   contraddizioni fra pagine, pagine troppo lunghe e informazioni superate dal codice. La parte meccanica
+   (link rotti anche per maiuscole/minuscole, pagine fuori indice, frontmatter, lunghezza) la fa
+   `python -P tools/kb_lint.py` (exit 0 = nessun errore); contraddizioni e informazioni superate restano a mano.
 
 ## Formato di `log.md`
 
