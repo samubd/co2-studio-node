@@ -1,0 +1,10 @@
+menu "Nodo CO2: misura"
+
+    config NODE_DEBUG_CMDS
+        bool "Comandi di debug (debug sensor_fail, debug wdt)"
+        default y
+        help
+            Compila i comandi `debug sensor_fail <n>` (errori di lettura simulati) e `debug wdt` (il task di
+            misura smette di nutrire il watchdog). Servono ai test su board della spec 002; in v1 restano attivi.
+
+endmenu

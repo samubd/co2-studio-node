@@ -1,5 +1,5 @@
-/* Firmware del nodo (spec 002). Scheletro di T1: banner, NVS, log degli eventi, configurazione e CLI
- * (config, log, info, reboot). Stati, Wi-Fi e misura arrivano in T3/T4. */
+/* Firmware del nodo (spec 002). T1: banner, NVS, log degli eventi, configurazione e CLI (config, log, info,
+ * reboot). T3: task di misura (sensor, telemetry, debug). Stati e Wi-Fi arrivano in T4. */
 #include <stdio.h>
 
 #include "freertos/FreeRTOS.h"
@@ -11,6 +11,8 @@
 #include "cli.h"
 #include "config.h"
 #include "evlog.h"
+#include "i2c_bus.h"
+#include "measure.h"
 #include "sysinfo.h"
 #include "sysinfo_fmt.h"
 
@@ -36,6 +38,10 @@ void app_main(void)
     ESP_ERROR_CHECK(config_cli_register());
     ESP_ERROR_CHECK(evlog_cli_register());
     ESP_ERROR_CHECK(sysinfo_cli_register());   /* info, reboot */
+
+    ESP_ERROR_CHECK(i2c_bus_init());
+    ESP_ERROR_CHECK(measure_start());
+    ESP_ERROR_CHECK(measure_cli_register());   /* sensor, telemetry, debug */
 
     evlog_add("boot reset_reason=%s", sysinfo_reset_reason_name((int)esp_reset_reason()));
 

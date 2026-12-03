@@ -1,7 +1,7 @@
 ---
 titolo: Test unitari sul PC (target linux)
 tag: [firmware, test, unity, linux, wsl]
-fonti: [../specs/000-ambiente-e-board/design.md D4, ../specs/001-bring-up-scd41/design.md, ../../firmware/test_host/main/test_scd41.c, tests/000-ambiente-e-board.md, ../../firmware/test_host/main/test_cli.c, ../../tools/idf.ps1]
+fonti: [../specs/000-ambiente-e-board/design.md D4, ../../firmware/test_host/main/test_measure.c, ../specs/001-bring-up-scd41/design.md, ../../firmware/test_host/main/test_scd41.c, tests/000-ambiente-e-board.md, ../../firmware/test_host/main/test_cli.c, ../../tools/idf.ps1]
 aggiornato: 2026-12-03
 stato: verificato
 ---
@@ -49,6 +49,7 @@ firmware/test_host/
   main/test_scd41_cli.c parsing, errori e formati dei comandi `scd` (spec 001 T2)
   main/test_config_schema.c schema della configurazione (spec 002 T1): default, tipi, range, vincoli, format, diff
   main/test_evlog.c     ring buffer degli eventi (spec 002 T1)
+  main/test_measure.c   media del periodo e logica decisionale del task di misura (spec 002 T3)
   main/fake_hal.c/.h    HAL finto dell'SCD41: registra scritture, letture e attese, risponde con dati in coda
 ```
 
@@ -80,12 +81,22 @@ minuscolo con `:`, nomi di `reset_reason`. `board` e `sysinfo` entrano nel proge
 
 ## Test di config e evlog (29, spec 002 T1)
 
-Totale oggi: **86 test** (31 spec 000 + 14 scd41 + 12 scd41 CLI + 21 `config_schema` + 8 `evlog`),
+Totale a fine T1: **86 test** (31 spec 000 + 14 scd41 + 12 scd41 CLI + 21 `config_schema` + 8 `evlog`),
 scritti prima dell'implementazione (rosso: 86 test, 26 falliti; verde: 0 falliti). `config` e `evlog` compilano sul PC
 solo `config_schema.c` ed `evlog_ring.c` (`if(NOT CONFIG_IDF_TARGET_LINUX)`). Casi: default con `device_id`, ogni tipo
 e i limiti dentro/fuori, booleani, IPv4, IP statico parziale, multiplo dell'intervallo nelle due modalità, format con
 mascheramento e andata e ritorno, diff dei gruppi, chiave ignota; ring vuoto, pieno, giro (anche multiplo),
 troncamento a 60. Dettagli: [configurazione](configurazione-nvs.md), [logging](logging.md).
+
+## Test di `measure` (15, spec 002 T3)
+
+Totale oggi: **101 test** (86 + 15 di `test_measure.c`), scritti prima dell'implementazione (rosso: 101 test, 14
+falliti con funzioni vuote; verde: 0 falliti). `measure` compila sul PC solo `measure_avg.c` e `measure_logic.c`; il
+tempo è un parametro (`now_ms`), quindi nessun test aspetta. Media (9): tre campioni, lettura `discarded` esclusa,
+periodo vuoto, scadenza a `interval_s` (±1 ms), periodo successivo allineato, salto di tempo con una sola chiusura,
+chiusura forzata, reset, 60 campioni. Decisioni (6): recupero al terzo errore consecutivo, un successo azzera,
+attesa residua della FRC (`running_s` 0/60/179,999/180/500), ritentativo a 60 s, attesa residua del poll, errori
+simulati. Task, coda, FRC e recupero girano solo sulla board: [misura](misura.md).
 
 ## Test della libreria scd41 (14, spec 001 T1)
 

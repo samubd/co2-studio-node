@@ -229,3 +229,10 @@ Sensore lasciato in stato di fabbrica. Pagine: [domande aperte](domande-aperte.m
 ## [2026-12-03] decisione | Spec 001 completata: GO
 REQ-001-18: **GO** (utente). Self test, zero errori I2C, misure coerenti, tutti i comandi conformi; REQ-001-03 (T4)
 rinunciato. Sensore in stato di fabbrica. [Esiti](tests/001-bring-up-scd41.md).
+
+## [2026-12-03] test | Spec 002 T3: componente `measure` PASS, Q-01 chiusa
+Task di misura (unico proprietario dell'SCD41), media a tempo, coda comandi, FRC con attesa dei 180 s (D5), recupero
+I2C con fault e ritentativo a 60 s, TWDT a 30 s con panico, comandi `sensor`/`telemetry`/`debug`. 101 test sul PC
+(15 nuovi), prova sulla board: media, recupero, fault e `reset_reason=task_wdt` verificati; `sensor frc` rimandato a T6.
+Q-01 chiusa in [domande aperte](domande-aperte.md). Pagine: [misura](firmware/misura.md),
+[resilienza](firmware/resilienza.md), [esiti](tests/002-nodo-base.md).

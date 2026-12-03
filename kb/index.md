@@ -52,7 +52,7 @@ rappresentano la specifica vigente.
 - [Home Assistant discovery](firmware/home-assistant-discovery.md): auto-discovery opzionale dei 3 sensori.
 - [Web UI](firmware/web-ui.md): sezioni dell'interfaccia di management (rimandata alla v2).
 - [API REST](firmware/api-rest.md): endpoint `/api/*` e password mai restituite in chiaro (rimandata alla v2).
-- [Resilienza](firmware/resilienza.md): TWDT e I2C bus recovery.
+- [Resilienza](firmware/resilienza.md): TWDT (30 s, panico) e recupero del bus I2C con fault e nuovo tentativo, verificati sulla board.
 - [Logging](firmware/logging.md): ring buffer di 50 eventi, componente `evlog`, comando `log`.
 - [Sicurezza](firmware/sicurezza.md): credenziali in NVS, Basic Auth, OTA, factory reset NVS.
 - [Toolchain](firmware/toolchain.md): ESP-IDF v6.1 in WSL2 + esptool su Windows, date di supporto, `tools/idf.ps1` e `tools/flash.ps1`, limite dei job, tempi di build.
@@ -61,9 +61,11 @@ rappresentano la specifica vigente.
 - [Comandi scd della CLI](firmware/cli-comandi-scd.md): comando `scd` (SCD41): sottocomandi, errori 11–15, formato di `watch`, init pigro, blocco di `persist`, stack del task CLI.
 - [Bus I2C](firmware/i2c.md): componente `i2c_bus` (SDA 33, SCL 35, 100/400 kHz), API per il driver SCD41 (frequenza per device), comandi `i2c scan`/`freq`, timeout di probe 30 ms (tick FreeRTOS da 10 ms), risultati con l'SCD41.
 - [Test HIL spec 001](firmware/test-hil-001.md): `tools/hil/hil_001.py`: opzioni, fasi A–D (E da fare con l'utente), soglie, report e CSV della fase D.
+- [Test HIL spec 002](firmware/test-hil-002.md): `tools/hil/hil_002.py`: fase A automatica, fase B con l'utente (pulsante, LED), soak 2 h in due tempi (`--soak-start`/`--soak-end`), regole della porta e riservatezza.
 - [Test HIL](firmware/test-hil.md): `tools/hil/hil_000.py`, test automatico su hardware della spec 000: opzioni (`--interactive`, `--button-window`), esiti PASS/FAIL/MANUAL, report.
-- [Test unitari sul PC](firmware/test-unitari.md): progetto `test_host` (target linux, `--preview`) con Unity, comandi in WSL, tempi, come aggiungere test; libreria scd41 con HAL finto; config e evlog (86 test in tutto).
+- [Test unitari sul PC](firmware/test-unitari.md): progetto `test_host` (target linux, `--preview`) con Unity, comandi in WSL, tempi, come aggiungere test; libreria scd41 con HAL finto; config e evlog, media e logica di `measure` (101 test in tutto).
 - [Configurazione in NVS](firmware/configurazione-nvs.md): chiavi, tipi e default, CLI `config get/set/setx/save/discard/reset`, blob NVS con versione, callback, `device_id`.
+- [Misura](firmware/misura.md): componente `measure`: task unico proprietario dell'SCD41, media del periodo, coda comandi, FRC (Q-01), recupero I2C, watchdog, comandi `sensor`/`telemetry`/`debug`.
 - [Build e flash](firmware/build-e-flash.md): comandi `tools/idf.ps1` / `tools/flash.ps1`, opzioni di reset dopo il flash, tempi misurati.
 
 ## Domande aperte

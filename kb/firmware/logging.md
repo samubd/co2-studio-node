@@ -35,7 +35,9 @@ si crea in `init`. **Non passare segreti** (password, token): il log è leggibil
 | `log clear` | svuota il ring, `OK` |
 
 Eventi già emessi (T1): `boot reset_reason=<nome>`, `config: salvati <gruppi>`, `config: reset, riavvio`,
-`config: default (<motivo>)`. Gli altri (stati, Wi-Fi, errori I2C, FRC, …) arrivano con T3/T4
+`config: default (<motivo>)`. T3 ([misura](misura.md)): `sensore: recupero`, `sensore: fault`, `sensore: ok`,
+`sensore: asc_target non supportato`, `sensore: factory reset ok|fallito`, `media: periodo vuoto`, `frc: correzione <n>`,
+`frc: fallita`, `misura: coda piena`, `debug: wdt`. Gli altri (stati, Wi-Fi, …) arrivano con T4
 ([requisiti](../../specs/002-nodo-base/requirements.md), REQ-002-12).
 
 ## Vedi anche

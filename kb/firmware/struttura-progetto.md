@@ -18,6 +18,7 @@ firmware/
   components/scd41/          scd41.c (libreria), scd41_logic.c (puro), sensirion_i2c_hal.c (HAL su i2c_bus), sensirion/ (driver Sensirion v1.2.0), include/scd41*.h
   components/config/         config_schema.c (puro), config_store.c (NVS), config_cli.c, include/config.h, include/config_schema.h
   components/evlog/          evlog_ring.c (puro), evlog.c, evlog_cli.c, include/evlog.h, include/evlog_ring.h
+  components/measure/        measure_avg.c, measure_logic.c (puri), measure.c (task), measure_cli.c, Kconfig, include/measure.h, include/measure_avg.h, include/measure_logic.h
   components/cli/            cli.c, cli_line.c, cli_port.c (solo hardware), include/cli.h, include/cli_line.h
   test_host/                 progetto IDF (target linux) con i test Unity: main/test_main.c, main/test_cli.c, main/test_board.c, main/test_i2c.c, main/test_scd41.c, main/fake_hal.c
   bringup/                   progetto IDF del firmware di test
@@ -66,7 +67,13 @@ parte pura (`config_schema.c`, `evlog_ring.c`) compila anche sul PC. Vedi [confi
 stessi `partitions.csv` e `sdkconfig.defaults` del bring-up e **non** registra `board`, `i2c` né `scd` (il sensore
 sarà solo del task di misura); il suo `main.c` fa banner `# co2-studio-node node <versione>`, NVS (con erase e
 retry), `evlog_init`, `config_init`, `cli_start`, `config`/`log`/`info`/`reboot` e l'evento `boot`. Build in
-`~/build/node`: `node.bin` 195392 byte (10% della partizione OTA). Stati, Wi-Fi e misura: T3/T4.
+`~/build/node`: `node.bin` 195392 byte (10% della partizione OTA). Stati e Wi-Fi: T4.
+
+`measure` (T3 della spec 002): task di misura, media del periodo, FRC, recupero I2C e comandi `sensor`, `telemetry`,
+`debug` ([misura](misura.md)). Il `main.c` del nodo aggiunge `i2c_bus_init()`, `measure_start()` e
+`measure_cli_register()`; `main/CMakeLists.txt` richiede `measure` e `i2c_bus`. `node.bin` sale a 226736 byte (88% della
+partizione OTA libero). Il `Kconfig` del componente definisce `CONFIG_NODE_DEBUG_CMDS` (default `y`); su target
+`linux` compila solo la parte pura.
 
 ## Versione del firmware
 
@@ -84,6 +91,7 @@ retry), `evlog_init`, `config_init`, `cli_start`, `config`/`log`/`info`/`reboot`
 | `CONFIG_ESPTOOLPY_FLASHSIZE_4MB` | y | flash dell'S2 mini |
 | `CONFIG_PARTITION_TABLE_CUSTOM(_FILENAME)` | y, `partitions.csv` | doppia app OTA |
 | `CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH` | y | diagnostica dei crash |
+| `CONFIG_ESP_TASK_WDT_TIMEOUT_S` / `_PANIC` | 30 / y (solo `node`) | watchdog del task di misura ([resilienza](resilienza.md)) |
 
 Il target nei defaults non basta: la prima volta serve `set-target esp32s2` (poi `sdkconfig` è generato).
 

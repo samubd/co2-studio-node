@@ -14,3 +14,7 @@ CONFIG_PARTITION_TABLE_FILENAME="partitions.csv"
 
 # Core dump su flash
 CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH=y
+
+# Watchdog dei task (REQ-002-11): 30 s, panico al timeout (reset_reason=task_wdt). Il task di misura si iscrive.
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=30
+CONFIG_ESP_TASK_WDT_PANIC=y
