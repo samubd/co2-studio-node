@@ -1,7 +1,7 @@
 ---
 titolo: Struttura del progetto firmware
 tag: [firmware, esp-idf, struttura, partizioni]
-fonti: [../specs/000-ambiente-e-board/design.md, cli-protocollo.md, tests/000-ambiente-e-board.md, https://docs.espressif.com/projects/esp-idf/en/stable/esp32s2/api-guides/build-system.html]
+fonti: [../specs/000-ambiente-e-board/design.md, ../specs/001-bring-up-scd41/design.md, cli-protocollo.md, tests/000-ambiente-e-board.md, https://docs.espressif.com/projects/esp-idf/en/stable/esp32s2/api-guides/build-system.html]
 aggiornato: 2026-12-03
 stato: bozza
 ---
@@ -15,8 +15,9 @@ firmware/
   components/board/          board.c, board_cli.c (led, button), board_led_args.c (puro), include/board*.h
   components/i2c_bus/        i2c_bus.c (bus, probe), i2c_cli.c (i2c scan|freq), i2c_scan.c (puro), include/i2c_bus.h, include/i2c_scan.h
   components/sysinfo/        sysinfo.c (info, reboot), sysinfo_fmt.c (puro), include/sysinfo*.h
+  components/scd41/          scd41.c (libreria), scd41_logic.c (puro), sensirion_i2c_hal.c (HAL su i2c_bus), sensirion/ (driver Sensirion v1.2.0), include/scd41*.h
   components/cli/            cli.c, cli_line.c, cli_port.c (solo hardware), include/cli.h, include/cli_line.h
-  test_host/                 progetto IDF (target linux) con i test Unity: main/test_main.c, main/test_cli.c, main/test_board.c, main/test_i2c.c
+  test_host/                 progetto IDF (target linux) con i test Unity: main/test_main.c, main/test_cli.c, main/test_board.c, main/test_i2c.c, main/test_scd41.c, main/fake_hal.c
   bringup/                   progetto IDF del firmware di test
     CMakeLists.txt  version.txt  sdkconfig.defaults  partitions.csv
     main/main.c  main/CMakeLists.txt
@@ -50,6 +51,11 @@ non più da `board_cli_register()`: il firmware di produzione usa il pulsante an
 [ADR-0005](../decisions/0005-calibrazione-e-reset.md)). `i2c_bus` (T6): bus I2C, comando `i2c` e logica pura in
 `i2c_scan.c` (compilata anche sul PC); il `main/CMakeLists.txt` del bring-up lo richiede in `PRIV_REQUIRES`.
 Vedi [bus I2C](i2c.md).
+
+`scd41` (T1 della spec 001): libreria del sensore SCD41 sopra il driver Sensirion copiato in `sensirion/` e un HAL su
+`i2c_bus`; la logica pura (`scd41_logic.c`) compila anche sul PC, l'HAL solo su board (`if(NOT CONFIG_IDF_TARGET_LINUX)`),
+e i test usano un HAL finto. Il `main/CMakeLists.txt` del bring-up lo richiede in `PRIV_REQUIRES`. Vedi
+[libreria scd41](../scd41/libreria-scd41.md).
 
 ## Versione del firmware
 

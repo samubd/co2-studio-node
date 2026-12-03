@@ -1,0 +1,17 @@
+Driver: embedded-i2c-scd4x (Sensirion AG)
+Origine: https://github.com/Sensirion/embedded-i2c-scd4x
+Tag: 1.2.0
+Commit: d953712213957544b5429542381fd7629cbb3786
+Licenza: BSD-3-Clause (vedi LICENSE)
+Data copia: 2026-12-03 (fine riga LF, come upstream)
+
+File copiati senza modifiche: scd4x_i2c.c/.h, sensirion_common.c/.h, sensirion_config.h,
+sensirion_i2c.c/.h, sensirion_i2c_hal.h, LICENSE.
+NON copiati: sensirion_i2c_hal.c (di esempio, sostituito da ../sensirion_i2c_hal.c nostro), example-usage,
+sample-implementations, tests, README, CHANGELOG.
+
+Adattamenti: nessuno ai file Sensirion. Gli avvisi del compilatore sui file Sensirion sono soppressi dal
+CMakeLists.txt del componente (-w), non toccando i sorgenti. Particolarita' del driver 1.2.0 note e gestite dalla
+libreria scd41 (vedi kb/scd41/libreria-scd41.md): indirizzo e buffer statici (una sola istanza),
+scd4x_get_serial_number() copia i byte grezzi (big endian) senza conversione, scd4x_get_data_ready_status()
+non assegna il risultato (si usa la versione _raw).

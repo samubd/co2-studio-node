@@ -1,7 +1,7 @@
 ---
 titolo: Test unitari sul PC (target linux)
 tag: [firmware, test, unity, linux, wsl]
-fonti: [../specs/000-ambiente-e-board/design.md D4, tests/000-ambiente-e-board.md, ../../firmware/test_host/main/test_cli.c, ../../tools/idf.ps1]
+fonti: [../specs/000-ambiente-e-board/design.md D4, ../specs/001-bring-up-scd41/design.md, ../../firmware/test_host/main/test_scd41.c, tests/000-ambiente-e-board.md, ../../firmware/test_host/main/test_cli.c, ../../tools/idf.ps1]
 aggiornato: 2026-12-03
 stato: verificato
 ---
@@ -33,7 +33,7 @@ wsl -d Ubuntu -- ~/build/test_host/test_host.elf                                
 | `set-target linux` (prima configurazione) | 31 s |
 | Prima build completa (108 passi, compresi `console` e `unity`) | ~10 s |
 | Ricompilazione dopo una modifica a un sorgente | 14 s |
-| Esecuzione dei 24 test | 0,2 s |
+| Esecuzione dei 45 test | 0,2 s |
 
 ## Struttura
 
@@ -44,10 +44,14 @@ firmware/test_host/
   main/test_main.c      app_main: UNITY_BEGIN, run_cli_tests(), UNITY_END, exit(codice)
   main/test_cli.c       i test della CLI
   main/test_board.c     parsing di `led`, MAC, nomi di `reset_reason` (T5)
+  main/test_i2c.c       logica pura del bus I2C (spec 000 T6)
+  main/test_scd41.c     libreria scd41 e logica pura (spec 001 T1)
+  main/fake_hal.c/.h    HAL finto dell'SCD41: registra scritture, letture e attese, risponde con dati in coda
 ```
 
 `main` ha `WHOLE_ARCHIVE` (altrimenti il linker scarta i test) e `PRIV_REQUIRES unity cli`. `cli` compila su linux
-senza `cli_port.c` (vedi il suo `CMakeLists.txt`: `if(NOT CONFIG_IDF_TARGET_LINUX)`).
+senza `cli_port.c` (vedi il suo `CMakeLists.txt`: `if(NOT CONFIG_IDF_TARGET_LINUX)`). `scd41` compila su linux senza
+`sensirion_i2c_hal.c`: il linker prende `sensirion_i2c_hal_*` e `scd41_hal_*` da `fake_hal.c`.
 
 ## Scrivere un test
 
@@ -61,7 +65,7 @@ senza `cli_port.c` (vedi il suo `CMakeLists.txt`: `if(NOT CONFIG_IDF_TARGET_LINU
 Nota cosmetica: Unity stampa `test_main.c:<riga>` per ogni test perché il nome del file lo imposta `UNITY_BEGIN`
 nel file che lo chiama; la riga è quella di `RUN_TEST` in `test_cli.c`.
 
-## Casi coperti (24)
+## Casi coperti (31 della spec 000)
 
 Riga vuota, `\r\n` e solo spazi; comando sconosciuto (`ERR 1`); argomenti errati (`ERR 2`); riga da 200 e da 300
 caratteri (`ERR 3` una volta, poi la riga successiva funziona, anche con `\r\n`); limite esatto 128 ok e 129 no;
@@ -70,6 +74,18 @@ virgolette; registrazione non valida o duplicata; righe consecutive; prefisso `#
 newline finale, troncato). T5 (7 test, `test_board.c`): `led on/off`, `blink` con default 500 e periodo, limiti
 50 e 5000 (49 e 5001 rifiutati), argomenti errati (vuoto, `abc`, `100x`, `-100`, overflow), nomi dello stato, MAC
 minuscolo con `:`, nomi di `reset_reason`. `board` e `sysinfo` entrano nel progetto con `PRIV_REQUIRES`.
+
+## Test della libreria scd41 (14, spec 001 T1)
+
+`fake_hal.c` implementa `sensirion_i2c_hal.h` e `scd41_hal.h` al posto del bus: ogni scrittura, lettura e attesa
+finisce in un registro ordinato (`fake_hal_event()`), le letture rispondono con le word messe in coda da
+`fake_hal_queue_words()` (CRC calcolato; `_bad_crc` lo sbaglia), `fake_hal_nack_command(cmd)` fa rispondere NACK alle
+scritture di un comando, e una lettura con la coda vuota risponde NACK. Così i test provano anche i byte e le attese che
+il driver Sensirion manda davvero. Casi: CRC `0xBEEF` -> `0x92`, conversioni (T, RH, offset, pressione, data ready,
+FRC, seriale), tick di attesa, tabella degli stati, init con stop + 500 ms, comandi "solo idle" rifiutati in misura
+senza toccare il bus, sequenza FRC (stop, 500 ms, `0x362F` + target + CRC, 400 ms, `0xFFFF` = errore), prima lettura
+scartata, ASC target NACK -> `ESP_ERR_NOT_SUPPORTED`, argomenti non validi, statistiche (CRC, NACK), seriale e variante,
+power down e wake up. Dettagli: [libreria scd41](../scd41/libreria-scd41.md).
 
 ## Vedi anche
 

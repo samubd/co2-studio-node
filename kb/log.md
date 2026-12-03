@@ -169,3 +169,12 @@ la download mode richiesta dall'app resta sulla stessa COM con lo stesso seriale
 `tools/kb_lint.py`: link rotti (ignorando il codice, controllo di maiuscole/minuscole per GitHub), pagine fuori
 indice, frontmatter, lunghezza; prova negativa superata. Lint della KB: 0 errori. Spec 000 completata
 (T1–T8 PASS); push su GitHub. Convenzione aggiornata in [README](README.md).
+
+## [2026-12-03] test | Spec 001 T1: libreria scd41
+T1 PASS. Componente `firmware/components/scd41/` sopra il driver ufficiale Sensirion `embedded-i2c-scd4x` 1.2.0
+(copiato senza modifiche, BSD-3-Clause) e un HAL su `i2c_bus` con statistiche. Test sul PC con HAL finto: prima
+rossi (14 nuovi falliti), poi 45/45; build del bring-up senza warning nei nostri sorgenti. Particolarità del driver
+(buffer statici, seriale in byte grezzi, `data_ready` da usare in versione `_raw`) gestite nella libreria. HAL e tempi
+reali non ancora provati sulla board (T2). Pagine: [libreria scd41](scd41/libreria-scd41.md),
+[esiti spec 001](tests/001-bring-up-scd41.md), [test unitari](firmware/test-unitari.md),
+[struttura del progetto](firmware/struttura-progetto.md).

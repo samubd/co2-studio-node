@@ -36,6 +36,7 @@ rappresentano la specifica vigente.
 - [Power management](scd41/power-management.md): `power_down` / `wake_up`.
 - [Catalogo comandi](scd41/comandi.md): tutti i comandi con codici hex, attese del driver e discrepanze con la specifica.
 - [Conversioni](scd41/conversioni.md): formule raw → ppm/°C/%RH e range dei parametri.
+- [Libreria scd41](scd41/libreria-scd41.md): componente `scd41` (libreria → driver Sensirion 1.2.0 → HAL → `i2c_bus`): API, stati, attese, statistiche, errori, licenza, test.
 - [Libreria Arduino](scd41/libreria-arduino.md): non usata, riferimento (libreria Sensirion v1.1.0, metodi e mappatura sui comandi).
 
 ## Firmware
@@ -59,7 +60,7 @@ rappresentano la specifica vigente.
 - [CLI su USB CDC — protocollo](firmware/cli-protocollo.md): formato OK/ERR, codici 1/2/3/10+, API `cli_register`, hook dei log, lettura bloccante, buffer RX da 512 byte.
 - [Bus I2C](firmware/i2c.md): componente `i2c_bus` (SDA 33, SCL 35, 100/400 kHz), API per il driver SCD41 (frequenza per device), comandi `i2c scan`/`freq`, timeout di probe 30 ms (tick FreeRTOS da 10 ms), risultati con l'SCD41.
 - [Test HIL](firmware/test-hil.md): `tools/hil/hil_000.py`, test automatico su hardware della spec 000: opzioni (`--interactive`, `--button-window`), esiti PASS/FAIL/MANUAL, report.
-- [Test unitari sul PC](firmware/test-unitari.md): progetto `test_host` (target linux, `--preview`) con Unity, comandi in WSL, tempi, come aggiungere test.
+- [Test unitari sul PC](firmware/test-unitari.md): progetto `test_host` (target linux, `--preview`) con Unity, comandi in WSL, tempi, come aggiungere test; libreria scd41 con HAL finto (45 test).
 - [Build e flash](firmware/build-e-flash.md): comandi `tools/idf.ps1` / `tools/flash.ps1`, opzioni di reset dopo il flash, tempi misurati.
 
 ## Domande aperte
@@ -79,6 +80,7 @@ rappresentano la specifica vigente.
 
 - [Esiti spec 000](tests/000-ambiente-e-board.md): una riga per task con test, esito ed evidenza.
 - [Report HIL spec 000 del 2026-12-03](tests/000-hil-report-2026-12-03.md): esito per requisito di REQ-000-04…09 sulla board, log e conferme dell'utente.
+- [Esiti spec 001](tests/001-bring-up-scd41.md): una riga per task della spec 001 (bring-up SCD41) con test, esito ed evidenza.
 
 ## Troubleshooting
 
