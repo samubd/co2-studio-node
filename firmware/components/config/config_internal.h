@@ -12,3 +12,5 @@ esp_err_t config_store_save(uint32_t *changed, const char **err);
 void config_store_discard(void);
 /* Cancella il namespace "cfg". */
 esp_err_t config_store_erase(void);
+/* Esegue gli hook di riavvio registrati (config_register_reboot_hook). */
+void config_store_run_reboot_hooks(void);

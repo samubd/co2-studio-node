@@ -267,3 +267,10 @@ Pulsante 2/7/17 s e 5 pattern del LED confermati dall'utente; lo script ora rico
 
 ## [2026-12-05] test | Spec 003 T1: logica pura di mqttnode, PASS
 Componente `mqttnode` (topic, `set` tutto o niente, JSON di telemetria/config/esiti/discovery, payload dei comandi) con 28 test sul PC scritti prima (rosso 148/28 falliti, verde 148/0). cJSON non è più nel core di IDF 6.1.1: `espressif/cjson` dal component manager (board e linux). Config pubblicata senza password né SSID/host/utente MQTT. [MQTT configurazione](firmware/mqtt-configurazione.md), [esiti](tests/003-mqtt.md)
+
+## [2026-12-05] impl | Spec 003 T2 (parte senza board): client MQTT, comandi, discovery, pulizia
+`mqttnode_client.c` (esp-mqtt 1.1.0 dal component manager, riconnessione nostra col backoff, LWT, telemetria, `set`, `config`, `cmd/*` senza OTA, discovery, pulizia dei retained via hook di `config`), FRC in un task dedicato; `status` con `mqtt=` e `mqtt_reconnects=`; limite di annidamento JSON a 4 (difesa dello stack). 150 test sul PC verdi, build OK (`node.bin` 0xf7ba0). Prova sulla board da fare. [telemetria](firmware/mqtt-telemetria.md), [comandi](firmware/mqtt-comandi.md), [discovery](firmware/home-assistant-discovery.md), [esiti](tests/003-mqtt.md)
+
+
+## [2026-12-05] codice | Spec 003 T4 (parte 1): hil_003.py scritto e verificato a secco
+Fase A (15 passi), B, C con sottoscrittore staccato; riusa hil_002 (unica modifica: `REPLACEMENTS` in `redact`). [pagina](firmware/test-hil-003.md)

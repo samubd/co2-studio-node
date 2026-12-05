@@ -1,12 +1,34 @@
 ---
 titolo: Firmware — MQTT, telemetria e stato
 tag: [firmware, mqtt, telemetria]
-fonti: [raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §4.4, decisions/0003-configurazione-v1-senza-web-ui.md, decisions/0004-telemetria-media-qos0.md, decisions/0006-topic-retained.md]
-aggiornato: 2026-12-03
+fonti: [../firmware/components/mqttnode/mqttnode_client.c, ../specs/003-mqtt/design.md, raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md §4.4, decisions/0003-configurazione-v1-senza-web-ui.md, decisions/0004-telemetria-media-qos0.md, decisions/0006-topic-retained.md]
+aggiornato: 2026-12-05
 stato: bozza
 ---
 
 # Firmware — MQTT, telemetria e stato
+
+## Client e connessione (spec 003 T2)
+
+Componente `mqttnode` (`mqttnode_client.c`), client `esp-mqtt` (`espressif/mqtt` 1.1.0 dal component manager: in IDF
+6.1 non è nel core). MQTT 3.1.1, keepalive 60 s, nessun TLS, buffer 1 KB, `client_id` = `device_id`; utente e
+password solo se non vuoti. Parte quando lo stato diventa `RUNNING` (`mqttnode_link(true)` da `on_link`) e si ferma
+con il Wi-Fi (`mqttnode_link(false)`). Se `mqtt.host` è vuoto non parte (`mqtt=disabled`).
+
+- **Riconnessione nostra**, non di esp-mqtt (`disable_auto_reconnect`): a ogni caduta o tentativo fallito un timer
+  attende `backoff_delay_s` di `netmgr` (5, 10, 30, poi 60 s per sempre), poi `esp_mqtt_client_reconnect`. Mai
+  riavvii. Dopo una connessione riuscita il backoff riparte da 5 s. La macchina a stati è pura
+  (`mqttnode_conn.c`, testata sul PC).
+- **Task:** il task di esp-mqtt smista solo eventi e copia i messaggi in ingresso in una coda; un task di lavoro
+  (`mqttw`, 6 KB di stack) pubblica e esegue `set` e comandi. La FRC gira in un terzo task, creato al bisogno.
+- **Eventi del log:** `mqtt: connesso`, `mqtt: disconnesso <motivo>`, `mqtt: tentativo <n> fra <s> s`,
+  `telemetria: scartata (mqtt non connesso)`, `mqtt: set ok|errore`, `mqtt: cmd <nome> <esito>` (elenco in
+  [design 003](../../specs/003-mqtt/design.md)). Nessun segreto.
+- **`status`:** `mqtt=disabled|connecting|connected mqtt_reconnects=<n>`.
+- **Connessione:** pubblica `online` (QoS 1, retain), sottoscrive `<base>/set` e `<base>/cmd/<nome>` (QoS 1),
+  pubblica `config` alla prima connessione dall'avvio e la discovery se `ha.discovery` è vero.
+- **LWT:** `offline` su `<base>/status`, QoS 1, retain. Con `cmd/reboot` il nodo pubblica `offline` da sé prima di
+  disconnettersi in modo pulito (il LWT non scatta con un DISCONNECT).
 
 ## Base topic
 
@@ -40,6 +62,8 @@ periodo: 10 letture con [low power](../scd41/modalita-di-misura.md), 60 con peri
 
 - Sono escluse la prima lettura dopo ogni avvio della misura e le letture con errore (CRC/NACK).
 - Senza letture valide nel periodo non si pubblica nulla e si registra un evento nel [log](logging.md).
+- **Broker non connesso:** la media si scarta con l'evento `telemetria: scartata (mqtt non connesso)`, senza
+  accodamento. La pubblicazione (QoS 0, senza retain) è del task di lavoro: il task di misura non attende la rete.
 - `publish_interval_s` è un multiplo della cadenza del sensore (30 s o 5 s).
 
 ## Payload `telemetry`

@@ -19,6 +19,7 @@
 #include "evlog.h"
 #include "i2c_bus.h"
 #include "measure.h"
+#include "mqttnode_client.h"
 #include "netmgr.h"
 #include "sysinfo.h"
 #include "sysinfo_fmt.h"
@@ -109,6 +110,7 @@ static void on_link(bool up, void *ctx)
 {
     (void)ctx;
     set_state(up ? NODE_RUNNING : NODE_WIFI_CONNECTING);
+    mqttnode_link(up); /* il client MQTT segue il Wi-Fi (non blocca: accoda) */
 }
 
 /* D4: callback di `config save` (task CLI). Solo il gruppo rete ci riguarda; il resto e' a caldo in `measure`. */
@@ -128,6 +130,7 @@ static void on_config_change(uint32_t groups, void *ctx)
         return;
     }
     evlog_add("config: rete cambiata, riavvio");
+    mqttnode_on_network_change(); /* se base_topic e' cambiato: pulizia dei retained (max 3 s) */
     schedule_restart();
 }
 
@@ -152,11 +155,11 @@ static cli_result_t cmd_status(int argc, char **argv)
     }
     static const char *const SENSOR_NAMES[] = { "starting", "ok", "fault" };
     cli_print("state=%s device_id=%s hostname=%s ip=%s rssi_dbm=%s uptime_s=%lld heap_free=%u heap_min=%u "
-              "wifi_reconnects=%u sensor=%s",
+              "wifi_reconnects=%u sensor=%s mqtt=%s mqtt_reconnects=%u",
               STATE_NAMES[get_state()], config_device_id(), hostname, ip, rssi,
               (long long)(esp_timer_get_time() / 1000000LL), (unsigned)esp_get_free_heap_size(),
               (unsigned)esp_get_minimum_free_heap_size(), (unsigned)netmgr_reconnects(),
-              SENSOR_NAMES[measure_sensor_state()]);
+              SENSOR_NAMES[measure_sensor_state()], mqttnode_state_name(), (unsigned)mqttnode_reconnects());
     return CLI_OK;
 }
 
@@ -193,6 +196,7 @@ void app_main(void)
 #ifdef CONFIG_NODE_DEBUG_CMDS
     measure_cli_set_debug_ext(debug_ext);
 #endif
+    ESP_ERROR_CHECK(mqttnode_start());          /* client MQTT: parte con il Wi-Fi (on_link) */
     ESP_ERROR_CHECK(ui_start());
 
     if (config_is_provisioned()) {

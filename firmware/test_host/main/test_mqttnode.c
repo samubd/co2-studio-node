@@ -7,6 +7,7 @@
 #include "cJSON.h"
 
 #include "mqttnode.h"
+#include "mqttnode_conn.h"
 
 #define BASE "co2/co2-a1b2c3"
 #define DEVID "co2-a1b2c3"
@@ -695,6 +696,71 @@ static void test_cmd_ota_lunghezza(void)
     }
 }
 
+static void test_profondita_json(void)
+{
+    char deep[600];
+    memset(deep, '[', 500);
+    deep[500] = '\0';
+    TEST_ASSERT_FALSE(mqttnode_json_depth_ok(deep, strlen(deep)));
+    const char *err = NULL;
+    uint16_t hpa;
+    TEST_ASSERT_FALSE(mqttnode_parse_ambient_pressure(deep, strlen(deep), &hpa, &err));
+    TEST_ASSERT_EQUAL_STRING("invalid_json", err);
+    node_config_t cur, out;
+    uint32_t g;
+    cfg_schema_defaults(&cur, "co2-a1b2c3");
+    TEST_ASSERT_FALSE(mqttnode_set_apply(&cur, deep, strlen(deep), &out, &g, &err));
+    TEST_ASSERT_EQUAL_STRING("invalid_json", err);
+
+    const char *flat = "{\"asc_enabled\":true}";
+    TEST_ASSERT_TRUE(mqttnode_json_depth_ok(flat, strlen(flat)));
+    TEST_ASSERT_TRUE(mqttnode_set_apply(&cur, flat, strlen(flat), &out, &g, &err));
+    const char *strpar = "{\"url\":\"http://x/[[[[[[\"}";
+    TEST_ASSERT_TRUE(mqttnode_json_depth_ok(strpar, strlen(strpar)));
+    const char *esc = "{\"a\":\"\\\"[[[[[[\\\\\"}"; /* "\"[[[[[[\\" : virgolette e backslash dentro la stringa */
+    TEST_ASSERT_TRUE(mqttnode_json_depth_ok(esc, strlen(esc)));
+    const char *at = "[[[[1]]]]";
+    TEST_ASSERT_TRUE(mqttnode_json_depth_ok(at, strlen(at)));
+    const char *over = "[[[[[1]]]]]";
+    TEST_ASSERT_FALSE(mqttnode_json_depth_ok(over, strlen(over)));
+    const char *mix = "{\"a\":[{\"b\":[1]}]}"; /* profondita' 4 */
+    TEST_ASSERT_TRUE(mqttnode_json_depth_ok(mix, strlen(mix)));
+}
+
+static void test_conn_backoff_e_stati(void)
+{
+    mqttnode_conn_t c;
+    mqttnode_conn_init(&c);
+    TEST_ASSERT_EQUAL_STRING("disabled", mqttnode_conn_state_name(c.state));
+    TEST_ASSERT_FALSE(mqttnode_conn_can_publish(&c));
+    uint32_t att = 99;
+    TEST_ASSERT_EQUAL_UINT32(0, mqttnode_conn_on_lost(&c, &att)); /* disabilitato: nessun tentativo */
+    TEST_ASSERT_EQUAL_UINT32(0, att);
+    mqttnode_conn_begin(&c);
+    TEST_ASSERT_EQUAL_STRING("connecting", mqttnode_conn_state_name(c.state));
+    TEST_ASSERT_FALSE(mqttnode_conn_can_publish(&c));
+    static const uint32_t exp[] = { 5, 10, 30, 60, 60, 60 };
+    for (uint32_t i = 0; i < 6; i++) {
+        TEST_ASSERT_EQUAL_UINT32(exp[i], mqttnode_conn_on_lost(&c, &att));
+        TEST_ASSERT_EQUAL_UINT32(i + 1, att);
+        TEST_ASSERT_FALSE(mqttnode_conn_can_publish(&c));
+    }
+    TEST_ASSERT_TRUE(mqttnode_conn_on_connected(&c)); /* prima connessione */
+    TEST_ASSERT_TRUE(mqttnode_conn_can_publish(&c));
+    TEST_ASSERT_EQUAL_STRING("connected", mqttnode_conn_state_name(c.state));
+    TEST_ASSERT_EQUAL_UINT32(0, c.reconnects);
+    TEST_ASSERT_EQUAL_UINT32(5, mqttnode_conn_on_lost(&c, &att)); /* il backoff riparte da 5 */
+    TEST_ASSERT_EQUAL_UINT32(1, att);
+    TEST_ASSERT_FALSE(mqttnode_conn_on_connected(&c));
+    TEST_ASSERT_EQUAL_UINT32(1, c.reconnects);
+    mqttnode_conn_stop(&c); /* link giu' */
+    TEST_ASSERT_EQUAL_STRING("disabled", mqttnode_conn_state_name(c.state));
+    TEST_ASSERT_EQUAL_UINT32(1, c.reconnects); /* il contatore sopravvive */
+    mqttnode_conn_begin(&c);
+    TEST_ASSERT_FALSE(mqttnode_conn_on_connected(&c)); /* non e' piu' la prima */
+    TEST_ASSERT_EQUAL_UINT32(2, c.reconnects);
+}
+
 void run_mqttnode_tests(void)
 {
     RUN_TEST(test_topic_fissi);
@@ -725,4 +791,6 @@ void run_mqttnode_tests(void)
     RUN_TEST(test_cmd_factory_reset);
     RUN_TEST(test_cmd_ota);
     RUN_TEST(test_cmd_ota_lunghezza);
+    RUN_TEST(test_profondita_json);
+    RUN_TEST(test_conn_backoff_e_stati);
 }

@@ -30,6 +30,17 @@ bool config_is_provisioned(void);
 typedef void (*config_change_cb_t)(uint32_t changed_groups, void *ctx);
 esp_err_t config_register_change_cb(config_change_cb_t cb, void *ctx);
 
+/* Sostituisce la copia pending con *c e la salva (stesso percorso di `config save`: validazione, NVS, callback di
+ * cambio). Le modifiche pending non ancora salvate da USB vanno perse. ESP_ERR_INVALID_ARG con *err = motivo se la
+ * configurazione non e' coerente, altro errore se la scrittura NVS fallisce. *changed = gruppi cambiati (CFG_GROUP_*). */
+esp_err_t config_save_config(const node_config_t *c, uint32_t *changed, const char **err);
+
+/* Hook chiamati da config_reset_and_reboot() prima del riavvio (dopo la cancellazione NVS), nel contesto del
+ * chiamante (CLI o task del pulsante). Servono a ripulire cio' che sta fuori dalla NVS (retained MQTT, REQ-003-11);
+ * possono bloccare per pochi secondi. Fino a 2. */
+typedef void (*config_reboot_hook_t)(void);
+esp_err_t config_register_reboot_hook(config_reboot_hook_t hook);
+
 /* Cancella il namespace di configurazione in NVS e riavvia dopo ~200 ms (evento `config: reset, riavvio`). Stessa
  * funzione di `config reset --confirm` e del pulsante BOOT. ESP_ERR_INVALID_STATE se il timer
  * del riavvio non parte, altro errore se la cancellazione NVS fallisce. */

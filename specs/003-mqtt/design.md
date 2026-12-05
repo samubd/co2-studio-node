@@ -30,6 +30,24 @@ parametri della NVS), usati anche dalla CLI (`sensor frc`, `sensor factory_reset
 | `<base>/cmd/<nome>/result` | out | 1 | no | `{"ok":…, …}` |
 | `homeassistant/sensor/<device_id>/<sensore>/config` | out | 1 | sì | discovery |
 
+## Eventi del log (T2)
+
+Stile della spec 002 (testo breve, max 60 caratteri, nessun segreto). Prefissi usati dai test:
+
+| Evento | Quando |
+| :--- | :--- |
+| `mqtt: connesso` | connessione riuscita (a ogni connessione) |
+| `mqtt: disconnesso <motivo>` | caduta o tentativo fallito; motivo = `tcp`, `rifiutato`, `errore`, `chiuso`, `wifi` |
+| `mqtt: tentativo <n> fra <s> s` | subito dopo, backoff 5, 10, 30, poi 60 s (`<n>` = fallimenti consecutivi) |
+| `telemetria: scartata (mqtt non connesso)` | media del periodo non pubblicata perche' il broker non e' connesso (anche `(coda piena)`) |
+| `mqtt: set ok <gruppi>` / `mqtt: set errore <codice>` | esito di `<base>/set` (codici di [mqtt-configurazione](../../kb/firmware/mqtt-configurazione.md)) |
+| `mqtt: cmd <nome> <esito>` | esito di un comando: `ok` o il codice d'errore (`out_of_range`, `confirm_required`, `not_implemented`, `busy`, ...) |
+| `mqtt: retained cancellati` | pulizia di status e discovery prima di un riavvio dovuto a reset o cambio di `base_topic` |
+| `mqtt: disabilitato (host vuoto)` | `mqtt.host` vuoto: il client non parte, `status` mostra `mqtt=disabled` |
+
+`status` aggiunge `mqtt=disabled|connecting|connected` e `mqtt_reconnects=<n>` (connessioni ripristinate dopo la
+prima dall'avvio), in coda ai campi della spec 002.
+
 ## Test
 
 - **PC:** topic, mappa e validazione di `set` (JSON non valido, chiave ignota, chiave di rete, tipo sbagliato,

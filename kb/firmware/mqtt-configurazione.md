@@ -10,7 +10,7 @@ stato: verificato
 
 In v1 i parametri si cambiano via MQTT ([ADR-0003](../decisions/0003-configurazione-v1-senza-web-ui.md)), non dalla
 Web UI. La logica pura sta nel componente `firmware/components/mqttnode/` (spec 003 T1, testata sul PC: 28 test in
-`test_mqttnode.c`); client MQTT, LWT e pubblicazioni arrivano con T2.
+`test_mqttnode.c`); client MQTT, LWT e pubblicazioni sono in T2 ([telemetria](mqtt-telemetria.md), [comandi](mqtt-comandi.md)).
 
 ## Topic
 
@@ -55,7 +55,7 @@ Finiscono in `{"ok":false,"error":"<codice>"}` su `set/result` e `cmd/<nome>/res
 
 | Codice | Quando |
 | :--- | :--- |
-| `invalid_json` | payload vuoto, non JSON, testo dopo il JSON |
+| `invalid_json` | payload vuoto, non JSON, testo dopo il JSON, o annidamento oltre `MQTTNODE_JSON_MAX_DEPTH` (4) |
 | `too_long` | payload oltre 1024 byte; URL OTA oltre 255 caratteri o buffer del chiamante piccolo |
 | `not_an_object` | JSON valido ma non un oggetto |
 | `empty` | `set` con oggetto senza chiavi |
@@ -67,6 +67,16 @@ Finiscono in `{"ok":false,"error":"<codice>"}` su `set/result` e `cmd/<nome>/res
 | `missing_field` | comando senza `target_ppm` o `url` |
 | `confirm_required` | `sensor_factory_reset` senza `{"confirm":true}` (anche payload vuoto) |
 | `invalid_url` | OTA senza `http://`/`https://` minuscolo, host vuoto, spazi o caratteri di controllo |
+
+## Limite di annidamento (sicurezza)
+
+Prima di ogni chiamata a cJSON, `mqttnode_json_depth_ok` scandisce il payload una volta e conta la profondità di `[` e
+`{` **fuori dalle stringhe** (gestendo `\"` e `\` dentro le stringhe). Oltre 4 livelli: `invalid_json`, cJSON non viene
+chiamato. Motivo: il limite predefinito di cJSON è 1000 livelli e un payload di ~1 KB fatto di `[[[[...` farebbe
+esplodere lo stack del task di esp-mqtt (pochi KB), permettendo a chiunque nella LAN di riavviare il nodo a ripetizione.
+I nostri payload sono oggetti piatti. La funzione è usata nell'unico punto di parsing (`mqttnode_parse_payload`), quindi
+vale per `set` e per tutti i comandi. Test: profondità 500, oggetto piatto, parentesi dentro una stringa, profondità
+esattamente 4 (ok) e 5 (rifiutata).
 
 ## Payload dei comandi (solo validazione)
 

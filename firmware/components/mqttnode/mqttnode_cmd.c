@@ -13,6 +13,31 @@ void mqttnode_set_err(const char **err, const char *msg)
     }
 }
 
+bool mqttnode_json_depth_ok(const char *payload, size_t len)
+{
+    unsigned depth = 0;
+    bool in_str = false;
+    for (size_t i = 0; i < len; i++) {
+        char c = payload[i];
+        if (in_str) {
+            if (c == '\\') {
+                i++; /* salta il carattere protetto (backslash-virgolette o backslash-backslash) */
+            } else if (c == '"') {
+                in_str = false;
+            }
+        } else if (c == '"') {
+            in_str = true;
+        } else if (c == '[' || c == '{') {
+            if (++depth > MQTTNODE_JSON_MAX_DEPTH) {
+                return false;
+            }
+        } else if ((c == ']' || c == '}') && depth > 0) {
+            depth--;
+        }
+    }
+    return true;
+}
+
 cJSON *mqttnode_parse_payload(const char *payload, size_t len, const char **err)
 {
     if (payload == NULL || len == 0) {
@@ -24,6 +49,10 @@ cJSON *mqttnode_parse_payload(const char *payload, size_t len, const char **err)
         return NULL;
     }
     if (memchr(payload, '\0', len) != NULL) {
+        mqttnode_set_err(err, "invalid_json");
+        return NULL;
+    }
+    if (!mqttnode_json_depth_ok(payload, len)) { /* difesa dello stack del task MQTT: prima di cJSON */
         mqttnode_set_err(err, "invalid_json");
         return NULL;
     }

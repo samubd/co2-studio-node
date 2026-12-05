@@ -82,7 +82,7 @@ Formato della CLI della spec 000: righe `chiave=valore` (più coppie per riga se
 
 | Comando | Task | Risposta |
 | :--- | :---: | :--- |
-| `status` | T4 | `state=unprovisioned\|wifi_connecting\|running device_id= hostname= ip= rssi_dbm= uptime_s= heap_free= heap_min= wifi_reconnects= sensor=starting\|ok\|fault` (`ip=`/`rssi_dbm=` vuoti se non connesso) |
+| `status` | T4 | `state=unprovisioned\|wifi_connecting\|running device_id= hostname= ip= rssi_dbm= uptime_s= heap_free= heap_min= wifi_reconnects= sensor=starting\|ok\|fault mqtt=disabled\|connecting\|connected mqtt_reconnects=` (`ip=`/`rssi_dbm=` vuoti se non connesso; i due campi `mqtt*` dalla spec 003 T2) |
 | `sensor` | T3 | `state=starting\|ok\|fault mode=low_power\|periodic co2_ppm= temp_c= rh_pct= age_ms= running_s=` e `transactions= nack= timeout= crc_errors= recoveries= consecutive_errors=` |
 | `telemetry` | T3 | `valid=0\|1 co2_ppm= temperature_c= humidity_rh= samples= age_s= interval_s= period_samples=` (`valid=0`: nessuna media ancora) |
 | `sensor frc <ppm>` | T3 | bloccante fino a ~3 min + 2 s: `correction_ppm=<n>` + OK; `ERR 2` (range 400–2000), `ERR 13 frc_failed`, `ERR 14 sensor_fault` |

@@ -22,6 +22,13 @@ extern "C" {
 #define MQTTNODE_JSON_MAX         512 /* buffer consigliato per telemetria, config e risultati */
 #define MQTTNODE_DISCOVERY_MAX    768 /* buffer consigliato per un payload di discovery */
 
+/* Profondita' massima di annidamento ([ e {) ammessa nei payload in ingresso: i nostri sono oggetti piatti. Oltre,
+ * invalid_json senza chiamare cJSON (la ricorsione di cJSON farebbe esplodere lo stack del task MQTT). */
+#define MQTTNODE_JSON_MAX_DEPTH 4
+
+/* true se la profondita' di [ e { fuori dalle stringhe (con \" e \) non supera MQTTNODE_JSON_MAX_DEPTH. */
+bool mqttnode_json_depth_ok(const char *payload, size_t len);
+
 /* ---------------------------------------------------------------------------------------- topic */
 
 typedef enum {

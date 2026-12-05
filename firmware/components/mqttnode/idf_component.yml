@@ -1,3 +1,8 @@
-## cJSON non e' piu' nel core di IDF 6.1: dal component manager (D2 della spec 003). Vale per board e target linux.
+## Dipendenze del component manager: cJSON non e' piu' nel core di IDF 6.1 (D2 della spec 003), ne' esp-mqtt (D1).
+## esp-mqtt solo su board: sul target linux (test sul PC) il client non si compila.
 dependencies:
   espressif/cjson: "^1.7.19"
+  espressif/mqtt:
+    version: "^1.0.0"
+    rules:
+      - if: "target != linux"

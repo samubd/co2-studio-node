@@ -63,8 +63,9 @@ rappresentano la specifica vigente.
 - [Bus I2C](firmware/i2c.md): componente `i2c_bus` (SDA 33, SCL 35, 100/400 kHz), API per il driver SCD41 (frequenza per device), comandi `i2c scan`/`freq`, timeout di probe 30 ms (tick FreeRTOS da 10 ms), risultati con l'SCD41.
 - [Test HIL spec 001](firmware/test-hil-001.md): `tools/hil/hil_001.py`: opzioni, fasi A–D (E da fare con l'utente), soglie, report e CSV della fase D.
 - [Test HIL spec 002](firmware/test-hil-002.md): `tools/hil/hil_002.py`: fase A automatica, fase B con l'utente (pulsante, LED), soak 2 h in due tempi (`--soak-start`/`--soak-end`), regole della porta e riservatezza.
+- [Test HIL spec 003](firmware/test-hil-003.md): `tools/hil/hil_003.py`: fase A via MQTT (paho) e seriale, una sola scrittura EEPROM per tipo, OTA con server HTTP locale e rollback, fase B (scollegamento, Home Assistant), soak di 24 h con sottoscrittore staccato.
 - [Test HIL](firmware/test-hil.md): `tools/hil/hil_000.py`, test automatico su hardware della spec 000: opzioni (`--interactive`, `--button-window`), esiti PASS/FAIL/MANUAL, report.
-- [Test unitari sul PC](firmware/test-unitari.md): progetto `test_host` (target linux, `--preview`) con Unity, comandi in WSL, tempi, come aggiungere test; libreria scd41 con HAL finto; config e evlog, media e logica di `measure` (148 test in tutto).
+- [Test unitari sul PC](firmware/test-unitari.md): progetto `test_host` (target linux, `--preview`) con Unity, comandi in WSL, tempi, come aggiungere test; libreria scd41 con HAL finto; config e evlog, media e logica di `measure` (150 test in tutto).
 - [Configurazione in NVS](firmware/configurazione-nvs.md): chiavi, tipi e default, CLI `config get/set/setx/save/discard/reset`, blob NVS con versione, callback, `device_id`.
 - [Misura](firmware/misura.md): componente `measure`: task unico proprietario dell'SCD41, media del periodo, coda comandi, FRC (Q-01), recupero I2C, watchdog, comandi `sensor`/`telemetry`/`debug`.
 - [Build e flash](firmware/build-e-flash.md): comandi `tools/idf.ps1` / `tools/flash.ps1`, opzioni di reset dopo il flash, tempi misurati.

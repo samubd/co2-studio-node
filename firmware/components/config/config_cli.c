@@ -153,6 +153,7 @@ esp_err_t config_reset_and_reboot(void)
         return e;
     }
     evlog_add("config: reset, riavvio");
+    config_store_run_reboot_hooks(); /* pulizia dei retained MQTT (max 3 s), poi il riavvio */
     /* Chi chiama (CLI) emette `OK` dopo il ritorno; il riavvio parte dal timer, come in `reboot`. */
     static esp_timer_handle_t timer;
     const esp_timer_create_args_t targs = { .callback = restart_cb, .name = "cfgreset" };

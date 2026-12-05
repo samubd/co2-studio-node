@@ -19,6 +19,7 @@
 #define NVS_KEY_VER    "ver"
 #define SCHEMA_VERSION 1u
 #define MAX_CALLBACKS  4
+#define MAX_REBOOT_HOOKS 2
 
 static const char *TAG = "config";
 
@@ -143,6 +144,39 @@ esp_err_t config_register_change_cb(config_change_cb_t cb, void *ctx)
     return err;
 }
 
+static config_reboot_hook_t s_hooks[MAX_REBOOT_HOOKS];
+
+esp_err_t config_register_reboot_hook(config_reboot_hook_t hook)
+{
+    if (hook == NULL) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    esp_err_t err = ESP_ERR_NO_MEM;
+    xSemaphoreTake(s_mutex, portMAX_DELAY);
+    for (int i = 0; i < MAX_REBOOT_HOOKS; i++) {
+        if (s_hooks[i] == NULL) {
+            s_hooks[i] = hook;
+            err = ESP_OK;
+            break;
+        }
+    }
+    xSemaphoreGive(s_mutex);
+    return err;
+}
+
+void config_store_run_reboot_hooks(void)
+{
+    config_reboot_hook_t hooks[MAX_REBOOT_HOOKS];
+    xSemaphoreTake(s_mutex, portMAX_DELAY);
+    memcpy(hooks, s_hooks, sizeof(hooks));
+    xSemaphoreGive(s_mutex);
+    for (int i = 0; i < MAX_REBOOT_HOOKS; i++) {
+        if (hooks[i] != NULL) {
+            hooks[i]();
+        }
+    }
+}
+
 bool config_store_set(const char *key, const char *value, const char **err)
 {
     xSemaphoreTake(s_mutex, portMAX_DELAY);
@@ -213,6 +247,18 @@ esp_err_t config_store_save(uint32_t *changed, const char **err)
         for (int i = 0; i < ncb; i++) {
             cbs[i](*changed, ctxs[i]);
         }
+    }
+    return res;
+}
+
+esp_err_t config_save_config(const node_config_t *c, uint32_t *changed, const char **err)
+{
+    xSemaphoreTake(s_mutex, portMAX_DELAY);
+    s_pending = *c;
+    xSemaphoreGive(s_mutex);
+    esp_err_t res = config_store_save(changed, err);
+    if (res != ESP_OK) {
+        config_store_discard(); /* niente pending a meta' */
     }
     return res;
 }
