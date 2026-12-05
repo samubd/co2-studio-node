@@ -1,6 +1,7 @@
 # 002 — Nodo base: task
 
-**Stato:** approvata (2026-12-03). Design: [design.md](design.md). Prerequisito: spec 001 completata (GO).
+**Stato:** completata (2026-12-05): T1–T7 PASS, T8 rinunciato (soak senza controllo finale, stabilità rimandata al soak di 24 h della spec 003); [esiti](../../kb/tests/002-nodo-base.md).
+Approvata il 2026-12-03. Design: [design.md](design.md). Prerequisito: spec 001 completata (GO).
 
 Modo di lavoro (per andare più veloci): approvazione una volta per la spec; i task si eseguono di fila senza
 fermarsi, un commit per task, push a fine spec. L'utente serve solo in T7. Le build C restano in sequenza (stessa

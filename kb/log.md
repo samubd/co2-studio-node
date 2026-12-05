@@ -278,3 +278,5 @@ Fase A (15 passi), B, C con sottoscrittore staccato; riusa hil_002 (unica modifi
 ## [2026-12-05] fix | Spec 003 T2: correzioni dalla revisione di sicurezza
 Comandi retained ignorati e cancellati; un solo task (il worker) tocca il client esp-mqtt (FRC e pulizia passano dalla coda, niente mutex per evitare deadlock col task di esp-mqtt); sezione "Limiti noti di MQTT senza TLS" con ACL consigliate in [sicurezza](firmware/sicurezza.md); B-05 (TLS) nel backlog. 151 test sul PC, build OK. [comandi](firmware/mqtt-comandi.md)
 
+## [2026-12-05] test | Spec 002 chiusa: T8 rinunciato
+Soak avviato alle 19:27:52; il controllo finale non è stato eseguito (processo fermato per poca memoria sul PC, l'utente ha scelto di passare al firmware con MQTT). Stabilità (REQ-002-15) rimandata al soak di 24 h della spec 003. [esiti](tests/002-nodo-base.md)
