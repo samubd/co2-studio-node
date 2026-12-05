@@ -44,7 +44,7 @@ questi casi la porta non viene aperta.
 - **Recupero della console** (`recover_console`): se `ping` non risponde (all'apertura iniziale, in `ensure` dopo due
   tentativi falliti, dopo `provision.py` fallito, che poi si ripete una volta) si apre la porta, si invia `reboot` alla cieca,
   la si tiene aperta 3 s, la si chiude, si attendono ~2 s e si riapre con `ping`. Ogni uso è contato e riportato nel report
-  ("Recuperi della console muta"); causa e rimedio: [resilienza](resilienza.md). Provato apposta (T6): riuscito al primo tentativo.
+  ("Recuperi della console muta"); causa e rimedio: [resilienza](resilienza.md). Provato apposta (T6): riuscito al primo tentativo. Se dopo il `reboot` alla cieca il `ping` ancora tace (es. download mode ROM, 2026-12-05) si esegue UNA volta `python -m esptool --chip esp32s2 -p <porta> --after hard-reset chip-id` (porta chiusa, timeout 30 s), si attendono ~3 s, `reboot` alla cieca e riapertura; i recuperi con esptool sono contati a parte ("recuperi con esptool: n"); se esptool fallisce si registra e la porta resta non disponibile.
 - IP: ogni indirizzo IPv4 in output e report è sostituito da `<ip>` (`redact`).
 - Board muta: `python -m esptool --chip esp32s2 -p <porta> --after hard-reset chip-id`.
 

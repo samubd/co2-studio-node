@@ -98,7 +98,7 @@ class Phase:
 
 
 IP_RE = re.compile(r"(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?![\d.])")
-RECOVERIES = {"n": 0}   # quante volte e' servito il recupero della console
+RECOVERIES = {"n": 0, "esptool": 0}   # quante volte e' servito il recupero della console
 
 
 def redact(text):
@@ -268,28 +268,22 @@ def close(ctx):
     ctx["s"] = None
 
 
-def recover_console(ctx, port=None):
-    """Console USB muta dopo un riavvio senza host (kb/firmware/resilienza.md): apre la porta, invia `reboot`
-    alla cieca, la tiene aperta 3 s, la chiude, attende ~2 s, riapre e fa ping. True se la console risponde."""
-    RECOVERIES["n"] += 1
-    plog("  RECUPERO console #%d: reboot alla cieca con porta aperta 3 s" % RECOVERIES["n"])
-    p = port or ctx.get("port_arg") or sc.find_port()
-    if not p:
-        return False
+def _blind_reboot_reopen(ctx, p):
+    """Apre la porta, invia `reboot` alla cieca, la tiene aperta 3 s, la chiude, attende ~2 s, riapre e fa ping
+    (fino a 25 s). True se la console risponde."""
     s = open_retry(p, 5)
-    if not s:
-        return False
-    try:
-        s.write(b"reboot\n")
-        s.flush()
-        time.sleep(3.0)
-    except (serial.SerialException, OSError):
-        pass
-    finally:
+    if s:
         try:
-            s.close()
-        except Exception:
+            s.write(b"reboot\n")
+            s.flush()
+            time.sleep(3.0)
+        except (serial.SerialException, OSError):
             pass
+        finally:
+            try:
+                s.close()
+            except Exception:
+                pass
     time.sleep(2.0)
     end = time.time() + 25
     while time.time() < end:
@@ -299,13 +293,54 @@ def recover_console(ctx, port=None):
             if s:
                 if ping_ok(s, 4):
                     ctx["s"], ctx["port"] = s, p
-                    plog("  console recuperata")
                     return True
                 try:
                     s.close()
                 except Exception:
                     pass
         time.sleep(1.0)
+    return False
+
+
+def _esptool_reset(p):
+    """Download mode (ROM) o console irrecuperabile: `esptool chip-id --after hard-reset` con la porta chiusa da noi.
+    True se esptool esce con 0."""
+    cmd = [sys.executable, "-m", "esptool", "--chip", "esp32s2", "-p", p, "--after", "hard-reset", "chip-id"]
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=30, cwd=ROOT)
+    except (subprocess.TimeoutExpired, OSError) as e:
+        plog("  esptool: %s" % type(e).__name__)
+        return False
+    if r.returncode != 0:
+        tail = [redact(l) for l in (r.stderr or r.stdout).strip().splitlines()[-2:]]
+        plog("  esptool exit %d: %s" % (r.returncode, " | ".join(tail)))
+        return False
+    return True
+
+
+def recover_console(ctx, port=None):
+    """Console USB muta dopo un riavvio senza host (kb/firmware/resilienza.md): `reboot` alla cieca con porta aperta
+    3 s, riapertura e ping. Se ancora muta (es. download mode ROM) esegue UNA volta la procedura con esptool
+    (porta chiusa), attende ~3 s, `reboot` alla cieca e riapertura. True se la console risponde."""
+    RECOVERIES["n"] += 1
+    plog("  RECUPERO console #%d: reboot alla cieca con porta aperta 3 s" % RECOVERIES["n"])
+    p = port or ctx.get("port_arg") or sc.find_port()
+    if not p:
+        return False
+    close(ctx)
+    if _blind_reboot_reopen(ctx, p):
+        plog("  console recuperata")
+        return True
+    RECOVERIES["esptool"] += 1
+    plog("  RECUPERO con esptool #%d: chip-id --after hard-reset (porta chiusa)" % RECOVERIES["esptool"])
+    p = ctx.get("port_arg") or sc.find_port() or p
+    if not _esptool_reset(p):
+        return False
+    time.sleep(3.0)
+    p = ctx.get("port_arg") or sc.find_port() or p
+    if _blind_reboot_reopen(ctx, p):
+        plog("  console recuperata (dopo esptool)")
+        return True
     return False
 
 
@@ -1402,6 +1437,7 @@ def main():
         except Exception as e:
             chk(REQS[name][0], "eccezione: %r" % e, False, traceback.format_exc().splitlines()[-3:])
         ph.extra.append("Recuperi della console muta in questa esecuzione: %d" % RECOVERIES["n"])
+        ph.extra.append("recuperi con esptool: %d" % RECOVERIES["esptool"])
         ph.partial = bool(ctx.get("steps"))
         done[name] = (ph, verdicts(ph))
         for r in REQS[name]:
