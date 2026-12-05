@@ -78,7 +78,8 @@ REQS = {
     "C": ["REQ-002-15"],
 }
 PHASE_TITLES = {"A": "automatica", "B": "con l'utente", "C": "soak"}
-LOG_LINES = {"A": 22, "B": 12, "C": 8}   # righe di log nel report (il report resta <= 150 righe)
+LOG_LINES = {"A": 36, "B": 60, "C": 8}   # tetto delle righe di log per fase nel report (il report resta ~150 righe)
+SKIPPED = "NON ESEGUITO"
 
 # ------------------------------------------------------------------------------------------ registro
 SECRETS = []   # stringhe da non scrivere mai (password casuale del test, in chiaro e in hex)
@@ -93,6 +94,7 @@ class Phase:
         self.log = []
         self.when = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
         self.extra = []
+        self.partial = False   # True con --steps: i requisiti senza controlli sono NON ESEGUITO, non FAIL
 
 
 IP_RE = re.compile(r"(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?![\d.])")
@@ -176,6 +178,48 @@ def in_order(delays, want=BACKOFF_EXPECT):
 
 def has_event(events, prefix, t_min=-1):
     return any(t > t_min and m.startswith(prefix) for t, m in events)
+
+
+def detect_reset(up_prev, up, state, state0, events):
+    """Riconosce il reset da pulsante (puro). events = eventi del log successivi a t0. Restituisce una stringa
+    che dice come e' stato riconosciuto, o None. La porta USB non sparisce al riavvio: contano l'evento,
+    uptime_s che torna indietro, lo stato unprovisioned (se prima non lo era)."""
+    if any(m.startswith("pulsante: reset config") for _, m in events):
+        return "evento 'pulsante: reset config'"
+    if up is not None and up_prev is not None and up < up_prev:
+        return "uptime_s tornato indietro (%.0f -> %.0f s): riavvio" % (up_prev, up)
+    if state == "unprovisioned" and state0 != "unprovisioned":
+        return "state=unprovisioned"
+    return None
+
+
+def button_summary(events):
+    """Eventi `pulsante:` (puro): restituisce (testo, durata attesa->annullato in s o None)."""
+    evs = [(t, m) for t, m in events if m.startswith("pulsante:")]
+    if not evs:
+        return "nessun evento del pulsante: BOOT non premuto o premuto meno di 5 s", None
+    txt = "; ".join("t_ms=%d %s" % (t, m) for t, m in evs)
+    wait = next((t for t, m in evs if m.startswith("pulsante: attesa reset")), None)
+    canc = next((t for t, m in evs if m.startswith("pulsante: annullato") and (wait is None or t >= wait)), None)
+    dur = (canc - wait) / 1000.0 if wait is not None and canc is not None else None
+    return txt, dur
+
+
+def select_steps(all_steps, only):
+    """Passi di all_steps i cui nomi sono in `only` (esatti, senza distinzione di maiuscole), nell'ordine canonico."""
+    names = {o.lower() for o in only}
+    return [s for s in all_steps if s[0].lower() in names]
+
+
+def select_log(keep, maxn, tail):
+    """Righe di log per il report (puro): tutte se <= maxn; altrimenti tutti i prompt (>>>) e le righe FAIL/MANUAL
+    piu' le ultime `tail`, nell'ordine originale e al massimo maxn (si scartano prima le piu' vecchie)."""
+    if len(keep) <= maxn:
+        return list(keep)
+    def important(l):
+        return l.startswith(">>>") or (l.startswith("[REQ-002-") and (" FAIL  " in l or " MANUAL  " in l))
+    idx = {i for i, l in enumerate(keep) if important(l)} | set(range(max(0, len(keep) - tail), len(keep)))
+    return [keep[i] for i in sorted(idx)][-maxn:]
 
 
 def num(d, key):
@@ -832,8 +876,9 @@ def run_steps(ctx, steps):
 def phase_a(ctx):
     only = ctx.get("steps")
     if only:
-        sel = [s for s in A_STEPS if any(o.lower() == s[0].lower() for o in only)]
-        plog("  passi selezionati (--steps): %s" % ", ".join(s[0] for s in sel))
+        sel = select_steps(A_STEPS, only)
+        plog("  passi selezionati (--steps): %s" % (", ".join(s[0] for s in sel) or "nessuno per la fase A"))
+        CUR.extra.append("Passi eseguiti (--steps): %s" % (", ".join(s[0] for s in sel) or "nessuno"))
     else:
         sel = A_STEPS
     run_steps(ctx, sel)
@@ -855,14 +900,17 @@ def b_start(ctx):
         run_provision(ctx)
         st = wait_state(ctx, "running", RUN_TIMEOUT_S) or {}
     chk(r, "partenza in state=running", st.get("state") == "running", st.get("state"))
-    chk(r, "modalita' periodic/30 s a caldo (per i test)", b_fast(ctx))
+    if ctx.get("fast", True):
+        chk(r, "modalita' periodic/30 s a caldo (per i test)", b_fast(ctx))
+    else:
+        info(r, "modalita' e intervallo invariati", "i passi scelti non ne hanno bisogno")
 
 
 def b_short(ctx):
     r = "REQ-002-13"
     t0 = last_t(ctx)
     st0 = get_status(ctx)
-    prompt("Tieni premuto BOOT per ~2 s e rilascia (hai %d s)" % SHORT_WINDOW_S)
+    prompt("Tieni premuto il pulsante 0/BOOT (non RST) per ~2 s e rilascia (hai %d s)" % SHORT_WINDOW_S)
     time.sleep(SHORT_WINDOW_S)
     events = get_log(ctx)
     bad = [m for t, m in events if t > t0 and m.startswith("pulsante:")]
@@ -876,15 +924,22 @@ def b_short(ctx):
 def b_long(ctx):
     r = "REQ-002-13"
     t0 = last_t(ctx)
-    prompt("Tieni premuto BOOT per ~17 s e rilascia")
-    m = wait_log(ctx, "pulsante: annullato", t0, USER_TIMEOUT_S, poll=1.0)
+    prompt("Tieni premuto il pulsante 0/BOOT (non RST) e conta fino a 17 s: dopo ~5 s il LED lampeggia veloce, "
+           "dopo 15 s smette; poi rilascia")
+    m = wait_log(ctx, "pulsante: annullato", t0, USER_TIMEOUT_S, poll=0.5)
     events = get_log(ctx)
-    msgs = [x for t, x in events if t > t0]
+    new = [(t, x) for t, x in events if t > t0]
+    msgs = [x for _, x in new]
+    txt, dur = button_summary(new)
+    info(r, "eventi del pulsante visti dopo t0", txt)
+    if dur is not None:
+        info(r, "durata fra 'attesa reset' e 'annullato'", "%.1f s (attesa ~10 s: da 5 s a 15 s)" % dur)
     chk(r, "17 s: 'pulsante: attesa reset' poi 'pulsante: annullato'", m is not None and "pulsante: attesa reset" in msgs
-        and msgs.index("pulsante: attesa reset") < max(i for i, x in enumerate(msgs) if x.startswith("pulsante: annullato")), msgs[-4:])
+        and msgs.index("pulsante: attesa reset") < max(i for i, x in enumerate(msgs) if x.startswith("pulsante: annullato")), txt)
     chk(r, "17 s: nessun 'pulsante: reset config'", not any(x.startswith("pulsante: reset config") for x in msgs))
     chk(r, "17 s: state=running, nessun reset", get_status(ctx).get("state") == "running")
-    ev(r, "17 s: attesa reset poi annullato, nessun reset")
+    ev(r, "17 s: %s" % ("attesa reset poi annullato, nessun reset" + (" (%.1f s)" % dur if dur is not None else "")
+                        if m is not None else txt))
 
 
 def b_led_manual(ctx, cond, pattern, secs=10):
@@ -953,26 +1008,47 @@ def b_led_wifi(ctx):
 
 
 def b_reset(ctx):
+    """BOOT 7 s: il firmware riavvia ~300 ms dopo l'evento e la porta USB non sparisce: si legge `status` (e `log`)
+    ogni ~0,5 s e il reset e' riconosciuto da evento, uptime_s che torna indietro o state=unprovisioned."""
     r = "REQ-002-13"
     t0 = last_t(ctx)
-    prompt("Tieni premuto BOOT per ~7 s e rilascia (dopo 5 s il LED lampeggia veloce, 10 Hz)")
+    st0 = get_status(ctx)
+    up_prev, state0 = num(st0, "uptime_s"), st0.get("state")
+    prompt("Tieni premuto il pulsante 0/BOOT (non RST) per ~7 s e rilascia: dopo 5 s il LED lampeggia veloce (10 Hz)")
     manual("REQ-002-14", "LED reset in attesa (BOOT >= 5 s)", "lampeggio veloce 10 Hz: conferma a voce dell'utente")
-    seen, end = None, time.time() + USER_TIMEOUT_S
-    lost = False
-    while time.time() < end and seen is None and not lost:
+    how, lost, empty = None, False, 0
+    end = time.time() + USER_TIMEOUT_S
+    while time.time() < end and how is None:
         try:
-            for t, x in get_log(ctx):
-                if t > t0 and x.startswith("pulsante: reset config"):
-                    seen = x
-                    break
+            if ctx.get("s") is None and not ensure(ctx, 10):
+                continue
+            st = get_status(ctx)
+            up = num(st, "uptime_s")
+            if up is None:
+                empty += 1
+                if empty >= 3:   # console muta dopo il riavvio: recupero (ensure lo esegue se la porta e' muta)
+                    close(ctx)
+                    if ensure(ctx, BACK_S + 15):
+                        how = "console muta dopo il riavvio, recuperata"
+                    empty = 0
+                time.sleep(0.5)
+                continue
+            empty = 0
+            evs = [(t, m) for t, m in get_log(ctx) if t > t0]
+            how = detect_reset(up_prev, up, st.get("state"), state0, evs)
+            up_prev = up
         except (serial.SerialException, OSError):
+            close(ctx)
             lost = True
-        time.sleep(1.0)
-    if seen:
-        time.sleep(1.0)   # il riavvio parte subito dopo l'evento
+        time.sleep(0.5)
+    if how is None and lost:
+        how = "porta persa"
+    if how and how.startswith("evento"):
+        time.sleep(1.0)   # il riavvio parte ~300 ms dopo l'evento
         close(ctx)
     ok = ensure(ctx, BACK_S + 15)
-    chk(r, "7 s: reset eseguito (evento 'pulsante: reset config' o riavvio)", seen is not None or lost, seen or "porta persa")
+    chk(r, "7 s: reset eseguito (evento 'pulsante: reset config', uptime_s indietro o unprovisioned)", how is not None,
+        how or "nessun segnale di reset entro %d s" % USER_TIMEOUT_S)
     chk(r, "dopo il riavvio la board risponde", ok)
     if not ok:
         return
@@ -981,7 +1057,7 @@ def b_reset(ctx):
     if st.get("state") == "unprovisioned":
         prompt("Osserva il LED per 8 s: stato UNPROVISIONED")
         b_led_manual(ctx, "UNPROVISIONED", "2 lampi brevi ogni 2 s", 8)
-    ev(r, "7 s: reset della configurazione, riavvio in unprovisioned")
+    ev(r, "7 s: reset della configurazione, riavvio in unprovisioned (riconosciuto da: %s)" % how)
     rc, back = run_provision(ctx)
     chk(r, "ripristino con provision.py -> running", rc == 0 and back and wait_state(ctx, "running", RUN_TIMEOUT_S) is not None)
 
@@ -992,9 +1068,25 @@ B_STEPS = [("partenza", b_start, "REQ-002-13"), ("BOOT 2 s", b_short, "REQ-002-1
            ("LED wifi_connecting", b_led_wifi, "REQ-002-14"), ("BOOT 7 s e LED", b_reset, "REQ-002-13")]
 
 
+NEEDS_FAST = {"led fault", "sensore scollegato"}   # passi che richiedono periodic/30 s a caldo
+
+
 def phase_b(ctx):
+    only = ctx.get("steps")
+    sel = B_STEPS
+    if only:
+        sel = select_steps(B_STEPS, only)
+        if not sel:
+            plog("  passi selezionati (--steps): nessuno per la fase B")
+            CUR.extra.append("Passi eseguiti (--steps): nessuno")
+            return
+        ctx["fast"] = any(s[0].lower() in NEEDS_FAST for s in sel)
+        if not any(s[0] == "partenza" for s in sel):
+            sel = [B_STEPS[0]] + sel   # serve una board provisionata (running)
+        plog("  passi selezionati (--steps): %s" % ", ".join(s[0] for s in sel))
+        CUR.extra.append("Passi eseguiti (--steps): %s" % ", ".join(s[0] for s in sel))
     try:
-        run_steps(ctx, B_STEPS)
+        run_steps(ctx, sel)
     finally:
         # lascia la board con i valori di config.toml (modalita' periodic/30 s usata per i test)
         if ctx.get("s") or ensure(ctx, 5):
@@ -1099,6 +1191,8 @@ def verdicts(ph):
         fails = [n for st, n in res if st == "FAIL"]
         if fails:
             out[r] = ("FAIL", "falliti: " + "; ".join(fails) + ("; " + ev_txt if ev_txt else ""))
+        elif not res and ph.partial:
+            out[r] = (SKIPPED, "nessun passo eseguito per questo requisito (--steps)")
         elif not res:
             out[r] = ("FAIL", "nessun controllo eseguito")
         elif any(st == "MANUAL" for st, _ in res):
@@ -1115,7 +1209,7 @@ def section_text(ph, v, ctx, cmd):
     skip = ("  REQ-", "firmware ")
     keep = [l for l in ph.log if not l.startswith(skip) and not l.startswith("--- ")
             and not (l.startswith("[REQ-002-") and " PASS  " in l)]   # i PASS sono gia' nella tabella
-    log = "\n".join(l[:150] for l in keep[-LOG_LINES[ph.name]:])
+    log = "\n".join(l[:200] for l in select_log(keep, LOG_LINES[ph.name], 8))
     return """## Fase %(n)s — %(t)s
 
 - Eseguita: %(when)s; firmware %(fw)s; comando `%(cmd)s`.
@@ -1145,9 +1239,10 @@ def write_report(path, done, ctx, today, cmd):
     head = []
     for n in order:
         m = re.search(r"^- Eseguita: (.*)$", sections[n], re.M)
-        c = re.findall(r"^\| REQ-002-\d+ \| (PASS|FAIL|MANUAL) \|", sections[n], re.M)
+        c = re.findall(r"^\| REQ-002-\d+ \| (PASS|FAIL|MANUAL|NON ESEGUITO) \|", sections[n], re.M)
         if m:
-            head.append("- Fase %s: %s — %d PASS, %d FAIL, %d MANUAL" % (n, m.group(1).split(";")[0], c.count("PASS"), c.count("FAIL"), c.count("MANUAL")))
+            head.append("- Fase %s: %s — %d PASS, %d FAIL, %d MANUAL%s" % (n, m.group(1).split(";")[0], c.count("PASS"), c.count("FAIL"),
+                        c.count("MANUAL"), ", %d NON ESEGUITO" % c.count(SKIPPED) if SKIPPED in c else ""))
     text = """---
 titolo: Report HIL spec 002 del %(today)s
 tag: [test, spec-002, hil, nodo-base]
@@ -1203,8 +1298,10 @@ def main():
     ap.add_argument("--soak-end", action="store_true", help="fase C: confronta con lo snapshot (>= 2 h dopo)")
     ap.add_argument("--soak-file", help="snapshot del soak (default: kb/tests/data/002-soak-<data>.json / il piu' recente)")
     ap.add_argument("--soak-hours", type=float, default=SOAK_MIN_H, help="ore minime fra snapshot e --soak-end (default 2)")
-    ap.add_argument("--steps", help="fase A: solo questi passi, separati da virgola (nomi di A_STEPS, es. 'mDNS,log'); "
-                                    "serve per ripetere un passo senza rifare `sensor frc` (consentito una sola volta)")
+    ap.add_argument("--steps", help="solo questi passi delle fasi A/B, separati da virgola (nomi esatti di A_STEPS/B_STEPS, "
+                                    "senza distinzione di maiuscole, es. 'mDNS,log' o 'BOOT 17 s,BOOT 7 s e LED'); serve per "
+                                    "ripetere un passo (es. senza rifare `sensor frc`, consentito una sola volta); "
+                                    "i requisiti non toccati risultano NON ESEGUITO")
     ap.add_argument("--port")
     ap.add_argument("--config", default=os.path.join(ROOT, "config.toml"), help="config.toml passato a provision.py")
     ap.add_argument("--report", help="percorso del report (default kb/tests/002-hil-report-<data>.md)")
@@ -1255,6 +1352,13 @@ def main():
         if a.unplug_sensor and "B" not in phases:
             print("ERRORE: --unplug-sensor vale solo per la fase B")
             return 2
+        if a.steps:
+            valid = {s[0].lower() for n in phases for s in (A_STEPS if n == "A" else B_STEPS)}
+            wrong = [x.strip() for x in a.steps.split(",") if x.strip() and x.strip().lower() not in valid]
+            if wrong:
+                print("ERRORE: passi sconosciuti per le fasi scelte: %s (validi: %s)" % (
+                    ", ".join(wrong), ", ".join(s[0] for n in phases for s in (A_STEPS if n == "A" else B_STEPS))))
+                return 2
         if not os.path.exists(a.config):
             print("ERRORE: config.toml non trovato (%s): copia config.example.toml e compilalo" % a.config)
             return 2
@@ -1296,18 +1400,19 @@ def main():
         except Exception as e:
             chk(REQS[name][0], "eccezione: %r" % e, False, traceback.format_exc().splitlines()[-3:])
         ph.extra.append("Recuperi della console muta in questa esecuzione: %d" % RECOVERIES["n"])
+        ph.partial = bool(ctx.get("steps"))
         done[name] = (ph, verdicts(ph))
         for r in REQS[name]:
-            plog("  %-11s %-7s %s" % (r, done[name][1][r][0], done[name][1][r][1][:200]))
+            plog("  %-11s %-12s %s" % (r, done[name][1][r][0], done[name][1][r][1][:200]))
     CUR = None
     close(ctx)
 
     fails = [r for n in done for r in REQS[n] if done[n][1][r][0] == "FAIL"]
     print("")
-    print("%-12s %-7s %s" % ("Requisito", "Esito", "Evidenza"))
+    print("%-12s %-12s %s" % ("Requisito", "Esito", "Evidenza"))
     for n in done:
         for r in REQS[n]:
-            print("%-12s %-7s %s" % (r, done[n][1][r][0], redact(done[n][1][r][1])))
+            print("%-12s %-12s %s" % (r, done[n][1][r][0], redact(done[n][1][r][1])))
     print("RISULTATO: %s" % ("FAIL (%s)" % ", ".join(fails) if fails else "OK (nessun FAIL)"))
     if not a.no_report:
         path = a.report or os.path.join(ROOT, "kb", "tests", "002-hil-report-%s.md" % today)

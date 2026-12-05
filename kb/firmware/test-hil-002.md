@@ -2,7 +2,7 @@
 titolo: Test HIL spec 002 (hil_002.py)
 tag: [test, hil, spec-002, nodo-base, python]
 fonti: [../../tools/hil/hil_002.py, ../tests/002-hil-report-2026-12-03.md, ../../specs/002-nodo-base/design.md, ../../specs/002-nodo-base/requirements.md, test-hil-001.md, ../troubleshooting/console-muta-riavvio-da-rts.md]
-aggiornato: 2026-12-03
+aggiornato: 2026-12-05
 stato: verificato
 ---
 
@@ -21,7 +21,7 @@ python -P tools/hil/hil_002.py --soak-end            # fase C, >= 2 h dopo
 | Opzione | Effetto |
 | :--- | :--- |
 | `--phases` | `A` (default), `B`, `A,B`. `C` non esiste come fase: si usano `--soak-start`/`--soak-end` |
-| `--steps` | Fase A: solo i passi indicati (nomi di `A_STEPS`, es. `mDNS,watchdog,log`), per ripetere un passo senza rifare la FRC (consentita una volta sola); il report di una ripetizione parziale va unito a mano a quello completo |
+| `--steps` | Fasi A e B: solo i passi indicati (nomi esatti di `A_STEPS`/`B_STEPS`, senza distinzione di maiuscole, separati da virgola, es. `mDNS,watchdog,log` o `"BOOT 17 s,BOOT 7 s e LED"`); nome sconosciuto → exit 2. Serve a ripetere un passo senza rifare la FRC (consentita una volta sola). I requisiti senza controlli eseguiti risultano `NON ESEGUITO` (non `FAIL`, non rendono FAIL il `RISULTATO`) a video e nel report, che elenca i passi eseguiti; il report di una ripetizione parziale va unito a mano a quello completo. Nella fase B il passo `partenza` gira comunque se la board non è `running` (serve una board provisionata), ma passa a `periodic`/30 s solo se i passi scelti lo richiedono (`LED fault`, `sensore scollegato`) |
 | `--interactive` | Obbligatorio per la fase B (serve l'utente) |
 | `--unplug-sensor` | Fase B: prova facoltativa col cavo del sensore scollegato (senza, REQ-10 resta `MANUAL`) |
 | `--soak-start` / `--soak-end` | Snapshot iniziale / confronto finale; non si combinano con `--phases` |
@@ -76,11 +76,18 @@ Istruzioni in evidenza (`>>> ... <<<`), attesa massima 2 min per azione. All'ini
 
 | Passo | Requisito | Cosa osserva |
 | :--- | :--- | :--- |
-| BOOT ~2 s | 13 | finestra di 20 s: nessun evento `pulsante:`, stato invariato |
-| BOOT ~17 s | 13 | `pulsante: attesa reset` poi `pulsante: annullato`, nessun reset |
+| BOOT ~2 s (pulsante 0/BOOT, non RST) | 13 | finestra di 20 s: nessun evento `pulsante:`, stato invariato |
+| BOOT ~17 s | 13 | `pulsante: attesa reset` (dopo 5 s) poi `pulsante: annullato` (dopo 15 s), nessun reset. Diagnostico: stampa sempre gli eventi `pulsante:` con `t_ms` e la durata attesa→annullato (~10 s); senza eventi scrive "BOOT non premuto o premuto meno di 5 s" |
 | LED RUNNING, fault, WIFI_CONNECTING (password casuale), UNPROVISIONED, reset in attesa | 14 | `MANUAL` per ogni pattern della tabella del design: l'utente conferma a voce |
-| BOOT ~7 s | 13 | `pulsante: reset config` (o porta persa per il riavvio), `state=unprovisioned`, poi `provision.py` → `running` |
+| BOOT ~7 s | 13 | reset riconosciuto (vedi sotto), `state=unprovisioned`, poi `provision.py` → `running` |
 | `--unplug-sensor`: cavo scollegato ~20 s | 10 | `sensore: recupero`/`fault`, poi `sensor` `ok` |
+
+**Riconoscimento del reset (BOOT 7 s).** Il firmware riavvia ~300 ms dopo l'evento `pulsante: reset config` e la porta USB
+non sparisce (persistenza USB), quindi né il poll del `log` a 1 s né la "porta persa" bastano. Prima del prompt si legge
+`uptime_s`; poi, ogni ~0,5 s fino a 2 min, `status` e `log`. Il reset è riconosciuto se compare l'evento, oppure `uptime_s`
+torna indietro (stesso criterio del watchdog di fase A), oppure `state` diventa `unprovisioned`. Se `status` non risponde
+3 volte di fila (console muta dopo il riavvio) si chiude e si usa `ensure`, che esegue il recupero della console. Il modo
+di riconoscimento è nell'evidenza ("riconosciuto da: ...").
 
 ## Fase C — soak (REQ-15)
 
@@ -93,10 +100,10 @@ verificato dal timestamp) controlla: `uptime_s` cresciuto del tempo trascorso (�
 ## Report
 
 `kb/tests/002-hil-report-<AAAA-MM-GG>.md` (≤ 150 righe): una sezione `## Fase X` con tabella requisito / esito /
-evidenza e coda del log; sostituisce solo le sezioni delle fasi eseguite.
+evidenza e righe di log (tutte se entro il tetto per fase, altrimenti tutti i prompt `>>>`, le righe `FAIL`/`MANUAL` con dettaglio e le ultime righe); sostituisce solo le sezioni delle fasi eseguite.
 
 ## Punti del contratto interpretati
 
 - `log` riparte da zero a ogni riavvio: il controllo del backoff usa gli eventi dall'ultimo `boot reset_reason=`.
 - Le pressioni brevi del pulsante non lasciano tracce da attendere: finestra fissa di 20 s.
-- Il reset da pulsante riavvia subito: l'evento `pulsante: reset config` può non essere leggibile, vale anche la porta persa.
+- Il reset da pulsante riavvia subito: l'evento `pulsante: reset config` può non essere leggibile; vale anche `uptime_s` che torna indietro o `unprovisioned` (la porta non sparisce).
