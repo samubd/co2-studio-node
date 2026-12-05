@@ -83,6 +83,7 @@ SKIPPED = "NON ESEGUITO"
 
 # ------------------------------------------------------------------------------------------ registro
 SECRETS = []   # stringhe da non scrivere mai (password casuale del test, in chiaro e in hex)
+REPLACEMENTS = []   # coppie (testo, sostituto) applicate da redact() prima della maschera degli IP (usate da hil_003: host del broker -> <broker>)
 CUR = None
 
 
@@ -104,6 +105,8 @@ RECOVERIES = {"n": 0, "esptool": 0}   # quante volte e' servito il recupero dell
 def redact(text):
     for sct in SECRETS:
         text = text.replace(sct, "***")
+    for old, new in REPLACEMENTS:
+        text = text.replace(old, new)
     return IP_RE.sub("<ip>", text)   # repo pubblico: nessun indirizzo IPv4 in output e report
 
 
