@@ -112,9 +112,9 @@ effetto, nuova pressione dopo l'annullamento, rimbalzi all'inizio e alla fine, d
 pressione; LED (8): `INIT` spento, 2 lampi/2 s, 1 Hz, lampo di 50 ms ogni 10 s, 3 lampi/2 s, 10 Hz, priorità,
 periodicità. Dettagli: [LED e pulsante](led-e-pulsante.md), [Wi-Fi](wifi-e-provisioning.md).
 
-## Test di `mqttnode` (30, spec 003 T1 e T2)
+## Test di `mqttnode` (31, spec 003 T1 e T2)
 
-Totale oggi: **150 test** (120 + 30 di `test_mqttnode.c`: 28 di T1, più `test_profondita_json` e `test_conn_backoff_e_stati` di T2), scritti prima dell'implementazione (rosso: 148 test, 28
+Totale oggi: **151 test** (120 + 31 di `test_mqttnode.c`: 28 di T1, più `test_profondita_json`, `test_conn_backoff_e_stati` e `test_azione_in_ingresso_retained` di T2), scritti prima dell'implementazione (rosso: 148 test, 28
 falliti con funzioni che restituiscono errore; verde: 0 falliti al primo giro). `mqttnode` compila sul PC tutti i
 suoi sorgenti puri (il client `mqttnode_client.c` è solo board dalla T2) e richiede `cjson` dal component manager (`idf_component.yml` del
 componente; scaricato in `firmware/test_host/managed_components/`, ignorato da git; `dependencies.lock` di

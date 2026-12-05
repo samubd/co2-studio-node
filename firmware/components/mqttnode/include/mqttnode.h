@@ -64,6 +64,13 @@ const char *mqttnode_sensor_name(mqttnode_sensor_t sensor);
  * `<base>/set`, `<base>/cmd/<nome>`; `set/result`, `cmd/<nome>/result` e tutto il resto sono UNKNOWN. */
 mqttnode_cmd_t mqttnode_topic_classify(const char *base, const char *topic, size_t topic_len);
 
+/* Decisione sui messaggi in ingresso gia' riconosciuti come comando (set o comandi cmd): i retained non si eseguono mai
+ * (un `reboot` retained riavvierebbe il nodo a ogni connessione). Un retained non vuoto si ignora e il suo topic si
+ * cancella (payload vuoto retained); un retained vuoto e' la cancellazione stessa e si ignora in silenzio (niente eco).
+ * Un messaggio non retained, anche vuoto (reboot, get_config), si esegue. */
+typedef enum { MQTTNODE_IN_EXECUTE = 0, MQTTNODE_IN_IGNORE_CLEAR, MQTTNODE_IN_IGNORE_SILENT } mqttnode_in_action_t;
+mqttnode_in_action_t mqttnode_incoming_action(bool retain, size_t payload_len);
+
 /* ---------------------------------------------------------------------------------------- set */
 
 /* Codici d'errore stabili (senza spazi) restituiti in *err e in {"ok":false,"error":"..."}:

@@ -63,6 +63,30 @@ La cancellazione dei topic retained ([ADR-0006](../decisions/0006-topic-retained
 Distinto dal [factory reset del sensore](../scd41/eeprom-e-persistenza.md) (`cmd/sensor_factory_reset`),
 che agisce sull'SCD41.
 
+## Limiti noti di MQTT senza TLS
+
+In v1 la connessione al broker è in chiaro (TLS fuori ambito, [ADR-0003](../decisions/0003-configurazione-v1-senza-web-ui.md),
+backlog B-05) e il canale di controllo non ha autenticazione propria. Conseguenze:
+
+- username e password MQTT (se usati) viaggiano in chiaro nella LAN; chi ascolta il traffico li vede;
+- chiunque possa pubblicare sul broker può inviare `<base>/set` e `<base>/cmd/*`: riavviare il nodo, cambiare
+  intervallo e offset, avviare una FRC, cancellare la calibrazione del sensore (`sensor_factory_reset` con
+  `confirm`), far scaricare un firmware (`ota`, vedi D6 della spec 003);
+- mitigazioni nel firmware: le chiavi di rete non si cambiano via MQTT; i comandi **retained** sono ignorati e cancellati
+  (altrimenti un `reboot` retained riavvierebbe il nodo a ogni connessione); i payload sono limitati a 1 KB e a 4 livelli
+  di annidamento ([MQTT configurazione](mqtt-configurazione.md)).
+
+**Raccomandazione: ACL sul broker** (esempio Mosquitto, con nomi finti), per ogni nodo `co2-a1b2c3`:
+
+| Utente | Permessi |
+| :--- | :--- |
+| supervisore (es. Home Assistant) | `write co2/+/set`, `write co2/+/cmd/#`, `read co2/#`, `read homeassistant/#` |
+| nodo `co2-a1b2c3` | `read co2/co2-a1b2c3/set`, `read co2/co2-a1b2c3/cmd/#`; `write co2/co2-a1b2c3/#`, `write homeassistant/sensor/co2-a1b2c3/#` |
+
+Così solo il supervisore può comandare il nodo e il nodo può pubblicare solo sotto il proprio `<base>/` e
+`homeassistant/sensor/<device_id>/`. Con le ACL attive servono utente e password (`mqtt.username`, `mqtt.password` da
+`config.toml`). Il broker della LAN di prova non ha né ACL né credenziali (rischio accettato, ADR-0003).
+
 ## Fonti
 
 - Specifica §4.5, §4.6; [ADR-0003](../decisions/0003-configurazione-v1-senza-web-ui.md).

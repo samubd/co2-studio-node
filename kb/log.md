@@ -274,3 +274,7 @@ Componente `mqttnode` (topic, `set` tutto o niente, JSON di telemetria/config/es
 
 ## [2026-12-05] codice | Spec 003 T4 (parte 1): hil_003.py scritto e verificato a secco
 Fase A (15 passi), B, C con sottoscrittore staccato; riusa hil_002 (unica modifica: `REPLACEMENTS` in `redact`). [pagina](firmware/test-hil-003.md)
+
+## [2026-12-05] fix | Spec 003 T2: correzioni dalla revisione di sicurezza
+Comandi retained ignorati e cancellati; un solo task (il worker) tocca il client esp-mqtt (FRC e pulizia passano dalla coda, niente mutex per evitare deadlock col task di esp-mqtt); sezione "Limiti noti di MQTT senza TLS" con ACL consigliate in [sicurezza](firmware/sicurezza.md); B-05 (TLS) nel backlog. 151 test sul PC, build OK. [comandi](firmware/mqtt-comandi.md)
+

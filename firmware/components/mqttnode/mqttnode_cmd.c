@@ -13,6 +13,14 @@ void mqttnode_set_err(const char **err, const char *msg)
     }
 }
 
+mqttnode_in_action_t mqttnode_incoming_action(bool retain, size_t payload_len)
+{
+    if (!retain) {
+        return MQTTNODE_IN_EXECUTE;
+    }
+    return payload_len == 0 ? MQTTNODE_IN_IGNORE_SILENT : MQTTNODE_IN_IGNORE_CLEAR;
+}
+
 bool mqttnode_json_depth_ok(const char *payload, size_t len)
 {
     unsigned depth = 0;

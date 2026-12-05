@@ -33,12 +33,17 @@
 #define FRC_TIMEOUT_MS    420000u /* >= 185 s di misura attiva + FRC */
 #define FLUSH_REBOOT_MS   1500
 #define FLUSH_CLEAN_MS    3000
+#define CLEAN_WAIT_MS     4000 /* attesa dell'hook: pulizia (max 3 s) + margine */
 #define KEEPALIVE_S       60
 #define BUFFER_BYTES      1024
 
 static const char *TAG = "mqttnode";
 
-typedef enum { W_LINK_UP, W_LINK_DOWN, W_RECONNECT, W_TELEMETRY, W_CMD, W_HA_SYNC, W_PUBLISH_CONFIG } wtype_t;
+typedef enum {
+    W_LINK_UP, W_LINK_DOWN, W_RECONNECT, W_TELEMETRY, W_CMD, W_HA_SYNC, W_PUBLISH_CONFIG,
+    W_RESULT, /* esito di un comando eseguito altrove (FRC): cmd + data = JSON */
+    W_CLEAN   /* pulizia dei retained e stop pulito; flag = solo se base_topic e' cambiato */
+} wtype_t;
 
 typedef struct {
     wtype_t type;
@@ -49,8 +54,13 @@ typedef struct {
     mqttnode_telemetry_t tel;
 } witem_t;
 
+/* Regola sul client: s_client si legge e si scrive SOLO dal task di lavoro (start, stop, destroy, reconnect, publish,
+ * flush). Il task di esp-mqtt usa solo ev->client dentro i suoi eventi (valido finche' il task gira: stop e destroy
+ * lo attendono). Gli altri task (FRC, hook di riavvio, timer, Wi-Fi) accodano un lavoro: nessun mutex attorno al
+ * client, quindi nessun deadlock col task di esp-mqtt. */
 static QueueHandle_t s_queue;
-static SemaphoreHandle_t s_mu; /* protegge s_conn, s_client_up, s_base, s_retry_armed */
+static SemaphoreHandle_t s_clean_sem; /* l'hook di riavvio aspetta il worker (max CLEAN_WAIT_MS) */
+static SemaphoreHandle_t s_mu; /* protegge s_conn e s_retry_armed */
 static esp_mqtt_client_handle_t s_client;
 static mqttnode_conn_t s_conn;
 static esp_timer_handle_t s_retry_timer;
@@ -87,6 +97,7 @@ static bool connected(void)
     return c;
 }
 
+/* Solo dal task di lavoro. */
 static int publish(const char *topic, const char *data, int len, int qos, bool retain)
 {
     if (s_client == NULL) {
@@ -182,10 +193,10 @@ static void ha_sync(bool on_connect)
 
 /* ------------------------------------------------------------------------------------------------ pulizia e riavvio */
 
-/* Cancella i retained di status e discovery e si disconnette. Solo se connesso. */
+/* Cancella i retained di status e discovery e si disconnette. Solo se connesso. Solo dal task di lavoro. */
 static void clean_retained_and_stop(void)
 {
-    if (!connected()) {
+    if (!connected() || s_client == NULL) {
         return;
     }
     s_shutting_down = true;
@@ -196,24 +207,47 @@ static void clean_retained_and_stop(void)
     evlog_add("mqtt: retained cancellati");
 }
 
+/* Chiamata dal task del chiamante (CLI, pulsante): accoda la pulizia al worker e aspetta (max CLEAN_WAIT_MS). */
+static void request_clean(bool only_if_base_changed)
+{
+    if (s_queue == NULL || s_clean_sem == NULL || !connected()) {
+        return; /* non connesso: il riavvio parte subito */
+    }
+    xSemaphoreTake(s_clean_sem, 0); /* svuota un eventuale give tardivo */
+    witem_t it = { .type = W_CLEAN, .flag = only_if_base_changed };
+    if (post(&it)) {
+        xSemaphoreTake(s_clean_sem, pdMS_TO_TICKS(CLEAN_WAIT_MS));
+    }
+}
+
 static void reset_hook(void)
 {
-    clean_retained_and_stop();
+    request_clean(false);
 }
 
 void mqttnode_on_network_change(void)
 {
-    node_config_t *c = malloc(sizeof(*c));
-    if (c == NULL) {
-        return;
+    request_clean(true);
+}
+
+/* Nel worker: W_CLEAN. */
+static void do_clean(bool only_if_base_changed)
+{
+    bool go = true;
+    if (only_if_base_changed) {
+        node_config_t *c = malloc(sizeof(*c));
+        go = false;
+        if (c != NULL) {
+            config_get(c);
+            go = s_base[0] != '\0' && strcmp(c->mqtt_base_topic, s_base) != 0;
+            memset(c, 0, sizeof(*c));
+            free(c);
+        }
     }
-    config_get(c);
-    bool changed = strcmp(c->mqtt_base_topic, s_base) != 0;
-    memset(c, 0, sizeof(*c));
-    free(c);
-    if (changed && s_base[0] != '\0') {
+    if (go) {
         clean_retained_and_stop();
     }
+    xSemaphoreGive(s_clean_sem);
 }
 
 /* ------------------------------------------------------------------------------------------------ comandi */
@@ -247,7 +281,12 @@ static void frc_task(void *arg)
         mqttnode_json_error(json, sizeof(json), frc_error_name(e));
         evlog_add("mqtt: cmd frc %s", frc_error_name(e));
     }
-    publish_result(MQTTNODE_CMD_FRC, json);
+    /* il risultato lo pubblica il worker: il client non si tocca da questo task */
+    witem_t it = { .type = W_RESULT, .cmd = MQTTNODE_CMD_FRC, .data = strdup(json) };
+    if (it.data != NULL) {
+        it.len = strlen(it.data);
+        post(&it);
+    }
     s_frc_busy = false;
     vTaskDelete(NULL);
 }
@@ -443,7 +482,10 @@ static void mqtt_event(void *arg, esp_event_base_t base, int32_t id, void *data)
         if (mqttnode_topic_cmd(tg, sizeof(tg), s_base, MQTTNODE_CMD_GET_CONFIG) > 0) {
             esp_mqtt_client_subscribe_single(ev->client, tg, 1);
         }
-        publish_status("online");
+        char ts[MQTTNODE_TOPIC_MAX];
+        if (mqttnode_topic_status(ts, sizeof(ts), s_base) > 0) { /* dal task di esp-mqtt: solo ev->client */
+            esp_mqtt_client_publish(ev->client, ts, "online", 6, 1, 1);
+        }
         post_simple(W_HA_SYNC, true);
         if (first && !s_config_sent) {
             s_config_sent = true;
@@ -476,6 +518,21 @@ static void mqtt_event(void *arg, esp_event_base_t base, int32_t id, void *data)
         }
         mqttnode_cmd_t cmd = mqttnode_topic_classify(s_base, ev->topic, (size_t)ev->topic_len);
         if (cmd == MQTTNODE_CMD_UNKNOWN) {
+            break;
+        }
+        /* Comandi retained: mai eseguiti (un `reboot` retained riavvierebbe il nodo a ogni connessione). */
+        mqttnode_in_action_t act = mqttnode_incoming_action(ev->retain != 0, (size_t)ev->total_data_len);
+        if (act == MQTTNODE_IN_IGNORE_SILENT) {
+            break; /* payload vuoto retained: e' la cancellazione stessa, nessuna eco */
+        }
+        if (act == MQTTNODE_IN_IGNORE_CLEAR) {
+            evlog_add("mqtt: ignorato retained %s", mqttnode_cmd_name(cmd));
+            char tc[MQTTNODE_TOPIC_MAX];
+            if ((size_t)ev->topic_len < sizeof(tc)) {
+                memcpy(tc, ev->topic, (size_t)ev->topic_len);
+                tc[ev->topic_len] = '\0';
+                esp_mqtt_client_publish(ev->client, tc, "", 0, 1, 1); /* cancella il retained */
+            }
             break;
         }
         witem_t it = { .type = W_CMD, .cmd = cmd };
@@ -639,6 +696,14 @@ static void worker(void *arg)
                 publish_config();
             }
             break;
+        case W_RESULT:
+            if (it.data != NULL) {
+                publish_result(it.cmd, it.data);
+            }
+            break;
+        case W_CLEAN:
+            do_clean(it.flag);
+            break;
         }
         free(it.data);
         it.data = NULL;
@@ -687,7 +752,8 @@ esp_err_t mqttnode_start(void)
     }
     s_mu = xSemaphoreCreateMutex();
     s_queue = xQueueCreate(QUEUE_LEN, sizeof(witem_t));
-    if (s_mu == NULL || s_queue == NULL) {
+    s_clean_sem = xSemaphoreCreateBinary();
+    if (s_mu == NULL || s_queue == NULL || s_clean_sem == NULL) {
         return ESP_ERR_NO_MEM;
     }
     mqttnode_conn_init(&s_conn);

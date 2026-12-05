@@ -761,6 +761,15 @@ static void test_conn_backoff_e_stati(void)
     TEST_ASSERT_EQUAL_UINT32(2, c.reconnects);
 }
 
+static void test_azione_in_ingresso_retained(void)
+{
+    TEST_ASSERT_EQUAL(MQTTNODE_IN_EXECUTE, mqttnode_incoming_action(false, 0));  /* reboot / get_config vuoti */
+    TEST_ASSERT_EQUAL(MQTTNODE_IN_EXECUTE, mqttnode_incoming_action(false, 20));
+    TEST_ASSERT_EQUAL(MQTTNODE_IN_IGNORE_CLEAR, mqttnode_incoming_action(true, 1));
+    TEST_ASSERT_EQUAL(MQTTNODE_IN_IGNORE_CLEAR, mqttnode_incoming_action(true, 1024));
+    TEST_ASSERT_EQUAL(MQTTNODE_IN_IGNORE_SILENT, mqttnode_incoming_action(true, 0)); /* la cancellazione: niente eco */
+}
+
 void run_mqttnode_tests(void)
 {
     RUN_TEST(test_topic_fissi);
@@ -793,4 +802,5 @@ void run_mqttnode_tests(void)
     RUN_TEST(test_cmd_ota_lunghezza);
     RUN_TEST(test_profondita_json);
     RUN_TEST(test_conn_backoff_e_stati);
+    RUN_TEST(test_azione_in_ingresso_retained);
 }

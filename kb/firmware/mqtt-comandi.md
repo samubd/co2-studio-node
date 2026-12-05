@@ -48,9 +48,22 @@ Ogni comando risponde su `<base>/cmd/<nome>/result` (QoS 1, senza retain): `{"ok
 applicazione a caldo) e non riavvia mai, perché le chiavi di rete sono rifiutate. Le modifiche pending non salvate
 da USB vengono sostituite. I payload oltre 1 KB, frammentati da esp-mqtt, ricevono `too_long`.
 
+## Comandi retained e accesso al client
+
+- **Retained ignorati:** un messaggio su `set` o `cmd/*` con il flag retain **non si esegue mai** (un `reboot` retained
+  riavvierebbe il nodo a ogni connessione). Se non è vuoto: evento `mqtt: ignorato retained <nome>` e il nodo lo cancella
+  pubblicando un payload vuoto retained sullo stesso topic. Se è vuoto (è la cancellazione stessa) si ignora in silenzio,
+  senza eco. Un messaggio non retained, anche vuoto (`reboot`, `get_config`), si esegue. Decisione pura:
+  `mqttnode_incoming_action` (testata sul PC).
+- **Un solo task tocca `s_client`:** il task di lavoro. Il risultato della FRC e le richieste di pulizia/stop passano dalla
+  sua coda (`W_RESULT`, `W_CLEAN`). Scelta contro il mutex attorno a ogni uso: gli eventi di esp-mqtt arrivano nel suo
+  task, che tiene il proprio lock durante `publish`, quindi un mutex nostro tenuto da un altro task darebbe un deadlock.
+  Il task di esp-mqtt usa solo `ev->client` dentro i suoi eventi (valido: stop e destroy lo attendono). L'hook di riavvio
+  accoda `W_CLEAN` e attende con un semaforo (max 4 s; la pulizia ne usa al massimo 3), poi il riavvio procede comunque.
+
 ## Pulizia dei retained prima del riavvio (REQ-003-11)
 
-`config_reset_and_reboot` (`config reset --confirm` e pulsante) esegue gli hook registrati da `mqttnode`;
+`config_reset_and_reboot` (`config reset --confirm` e pulsante) esegue gli hook registrati da `mqttnode` (che accodano la pulizia al task di lavoro e attendono);
 al cambio di `mqtt.base_topic` via USB `main` chiama `mqttnode_on_network_change()` prima del riavvio. Se il nodo è
 connesso: payload vuoto retained su `status` e sui 3 topic di discovery (QoS 1), attesa del flush (max 3 s),
 disconnessione pulita, evento `mqtt: retained cancellati`. Se non è connesso il riavvio parte subito. Il vecchio
