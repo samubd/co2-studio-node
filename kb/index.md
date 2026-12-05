@@ -47,7 +47,7 @@ rappresentano la specifica vigente.
 - [Wi-Fi e provisioning](firmware/wifi-e-provisioning.md): provisioning v1 via USB, componente `netmgr` (backoff 5/10/30/60 s infinito, IP statico, `debug wifi_drop`), mDNS, prove sulla board (SoftAP rimandato alla v2).
 - [LED e pulsante](firmware/led-e-pulsante.md): componente `ui`: debounce a 3 letture, reset della configurazione fra 5 e 15 s, pattern e priorità del LED.
 - [Provisioning via USB](firmware/provisioning-usb.md): `config.toml`, script `tools/provision.py`, CLI e salvataggio in NVS.
-- [MQTT configurazione](firmware/mqtt-configurazione.md): topic `set`, `set/result`, `config`, chiavi ammesse in v1.
+- [MQTT configurazione](firmware/mqtt-configurazione.md): topic, mappa e codici d'errore di `set`, JSON di `config`, logica pura di `mqttnode` e scelta di cJSON (spec 003 T1).
 - [MQTT telemetria](firmware/mqtt-telemetria.md): base topic, status + LWT, payload JSON di telemetria.
 - [MQTT comandi](firmware/mqtt-comandi.md): topic `cmd/*` (pressione, FRC, reboot, OTA, factory reset sensore).
 - [Home Assistant discovery](firmware/home-assistant-discovery.md): auto-discovery opzionale dei 3 sensori.
@@ -64,7 +64,7 @@ rappresentano la specifica vigente.
 - [Test HIL spec 001](firmware/test-hil-001.md): `tools/hil/hil_001.py`: opzioni, fasi A–D (E da fare con l'utente), soglie, report e CSV della fase D.
 - [Test HIL spec 002](firmware/test-hil-002.md): `tools/hil/hil_002.py`: fase A automatica, fase B con l'utente (pulsante, LED), soak 2 h in due tempi (`--soak-start`/`--soak-end`), regole della porta e riservatezza.
 - [Test HIL](firmware/test-hil.md): `tools/hil/hil_000.py`, test automatico su hardware della spec 000: opzioni (`--interactive`, `--button-window`), esiti PASS/FAIL/MANUAL, report.
-- [Test unitari sul PC](firmware/test-unitari.md): progetto `test_host` (target linux, `--preview`) con Unity, comandi in WSL, tempi, come aggiungere test; libreria scd41 con HAL finto; config e evlog, media e logica di `measure` (120 test in tutto).
+- [Test unitari sul PC](firmware/test-unitari.md): progetto `test_host` (target linux, `--preview`) con Unity, comandi in WSL, tempi, come aggiungere test; libreria scd41 con HAL finto; config e evlog, media e logica di `measure` (148 test in tutto).
 - [Configurazione in NVS](firmware/configurazione-nvs.md): chiavi, tipi e default, CLI `config get/set/setx/save/discard/reset`, blob NVS con versione, callback, `device_id`.
 - [Misura](firmware/misura.md): componente `measure`: task unico proprietario dell'SCD41, media del periodo, coda comandi, FRC (Q-01), recupero I2C, watchdog, comandi `sensor`/`telemetry`/`debug`.
 - [Build e flash](firmware/build-e-flash.md): comandi `tools/idf.ps1` / `tools/flash.ps1`, opzioni di reset dopo il flash, tempi misurati.
@@ -91,6 +91,7 @@ rappresentano la specifica vigente.
 - [Prova di aerazione 2026-12-03](tests/001-prova-aerazione-2026-12-03.md): prova informale con finestra aperta (CO₂ 1771 → 618 ppm in 200 s, plateau non raggiunto) e confronto della temperatura con il riferimento dell'utente (offset 4 °C adeguato a regime in periodic).
 - [Report HIL spec 002 del 2026-12-03](tests/002-hil-report-2026-12-03.md): fase A del nodo base (T6): esito per requisito, porta chiusa 3 min, analisi della FRC fuori soglia.
 - [Report HIL spec 002 del 2026-12-05, fase B](tests/002-hil-report-2026-12-05-fase-b.md): pulsante (2/7/17 s) e LED con l'utente (T7), incidente di download mode durante il provisioning.
+- [Esiti spec 003](tests/003-mqtt.md): una riga per task della spec 003 (MQTT, OTA, Home Assistant) con test, esito ed evidenza.
 - [Esiti spec 002](tests/002-nodo-base.md): una riga per task della spec 002 (nodo base) con test, esito ed evidenza.
 - [Esiti spec 001](tests/001-bring-up-scd41.md): una riga per task della spec 001 (bring-up SCD41) con test, esito ed evidenza.
 

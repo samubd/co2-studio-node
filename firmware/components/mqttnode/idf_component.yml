@@ -1,0 +1,3 @@
+## cJSON non e' piu' nel core di IDF 6.1: dal component manager (D2 della spec 003). Vale per board e target linux.
+dependencies:
+  espressif/cjson: "^1.7.19"

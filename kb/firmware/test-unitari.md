@@ -51,6 +51,7 @@ firmware/test_host/
   main/test_evlog.c     ring buffer degli eventi (spec 002 T1)
   main/test_measure.c   media del periodo e logica decisionale del task di misura (spec 002 T3)
   main/test_netmgr_ui.c backoff, pulsante con debounce, pattern del LED (spec 002 T4)
+  main/test_mqttnode.c  topic, `set`, JSON in uscita e payload dei comandi di mqttnode (spec 003 T1)
   main/fake_hal.c/.h    HAL finto dell'SCD41: registra scritture, letture e attese, risponde con dati in coda
 ```
 
@@ -110,6 +111,18 @@ ignorato, 5 s con attesa e reset al rilascio (una sola volta), rilascio a 14 s, 
 effetto, nuova pressione dopo l'annullamento, rimbalzi all'inizio e alla fine, disturbo di 2 letture, glitch a metà
 pressione; LED (8): `INIT` spento, 2 lampi/2 s, 1 Hz, lampo di 50 ms ogni 10 s, 3 lampi/2 s, 10 Hz, priorità,
 periodicità. Dettagli: [LED e pulsante](led-e-pulsante.md), [Wi-Fi](wifi-e-provisioning.md).
+
+## Test di `mqttnode` (28, spec 003 T1)
+
+Totale oggi: **148 test** (120 + 28 di `test_mqttnode.c`), scritti prima dell'implementazione (rosso: 148 test, 28
+falliti con funzioni che restituiscono errore; verde: 0 falliti al primo giro). `mqttnode` compila sul PC tutti i
+suoi sorgenti (nessuna parte solo-board in T1) e richiede `cjson` dal component manager (`idf_component.yml` del
+componente; scaricato in `firmware/test_host/managed_components/`, ignorato da git; `dependencies.lock` di
+`test_host` da versionare). Casi: topic fissi, comandi e discovery, troncamento senza overflow, limiti di `base` e
+`device_id`, riconoscimento dei topic in ingresso (anche non NUL-terminati), `set` (una e più chiavi, gruppi, JSON non
+valido, chiave ignota, chiavi di rete, tipi sbagliati, range, vincolo incrociato, tutto o niente), telemetria, config
+senza segreti, esiti, discovery riletta con cJSON, payload di pressione, FRC, factory reset e OTA. Dettagli:
+[MQTT configurazione](mqtt-configurazione.md).
 
 ## Test della libreria scd41 (14, spec 001 T1)
 

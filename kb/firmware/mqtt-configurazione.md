@@ -1,79 +1,123 @@
 ---
 titolo: Firmware — configurazione dei parametri via MQTT
-tag: [firmware, mqtt, configurazione]
-fonti: [decisions/0003-configurazione-v1-senza-web-ui.md, decisions/0004-telemetria-media-qos0.md, decisions/0005-calibrazione-e-reset.md, decisions/0006-topic-retained.md]
-aggiornato: 2026-12-03
-stato: bozza
+tag: [firmware, mqtt, configurazione, spec-003, cjson]
+fonti: [decisions/0003-configurazione-v1-senza-web-ui.md, decisions/0004-telemetria-media-qos0.md, decisions/0005-calibrazione-e-reset.md, decisions/0006-topic-retained.md, ../specs/003-mqtt/design.md, ../firmware/components/mqttnode/include/mqttnode.h, tests/003-mqtt.md]
+aggiornato: 2026-12-05
+stato: verificato
 ---
 
 # Firmware — configurazione dei parametri via MQTT
 
-In v1 i parametri si cambiano via MQTT ([ADR-0003](../decisions/0003-configurazione-v1-senza-web-ui.md)),
-non dalla Web UI.
+In v1 i parametri si cambiano via MQTT ([ADR-0003](../decisions/0003-configurazione-v1-senza-web-ui.md)), non dalla
+Web UI. La logica pura sta nel componente `firmware/components/mqttnode/` (spec 003 T1, testata sul PC: 28 test in
+`test_mqttnode.c`); client MQTT, LWT e pubblicazioni arrivano con T2.
 
 ## Topic
 
-| Topic | Direzione | Contenuto |
+`<base>` = `mqtt.base_topic` (default `co2/<device_id>`, max 64 caratteri). Tutti i topic si costruiscono con
+`mqttnode_topic_*`; se il buffer è piccolo o `base`/`device_id` sono vuoti o troppo lunghi restituiscono -1 e una
+stringa vuota (mai un topic troncato). Buffer consigliato `MQTTNODE_TOPIC_MAX` = 128.
+
+| Topic | Dir. | QoS | Retain | Contenuto |
+| :--- | :---: | :---: | :---: | :--- |
+| `<base>/status` | out | 1 | sì | `online` / LWT `offline` |
+| `<base>/telemetry` | out | 0 | no | JSON ([ADR-0004](../decisions/0004-telemetria-media-qos0.md)) |
+| `<base>/config` | out | 1 | no | configurazione senza segreti ([ADR-0006](../decisions/0006-topic-retained.md)) |
+| `<base>/set` → `<base>/set/result` | in → out | 1 | no | JSON chiavi → `{"ok":...}` |
+| `<base>/cmd/<nome>` → `.../result` | in → out | 1 | no | nomi: `ambient_pressure`, `frc`, `reboot`, `ota`, `sensor_factory_reset`, `get_config` |
+| `homeassistant/sensor/<device_id>/{co2,temperature,humidity}/config` | out | 1 | sì | discovery ([HA](home-assistant-discovery.md)) |
+
+`mqttnode_topic_classify(base, topic, len)` riconosce solo i topic **in ingresso** (`<base>/set`, `<base>/cmd/<nome>`):
+`set/result`, `cmd/<nome>/result` e il resto sono `UNKNOWN` (nessun anello fra uscite ed ingressi). Il topic può non
+essere NUL-terminato, come in esp-mqtt.
+
+## Chiavi di `set` (D4)
+
+Solo i nomi brevi; tutto o niente su una copia, con `cfg_schema_set` per chiave e `cfg_schema_validate` alla fine.
+
+| Chiave JSON | Tipo JSON | Chiave di configurazione | Range |
+| :--- | :--- | :--- | :--- |
+| `measure_mode` | stringa `periodic`/`low_power` | `sensor.measure_mode` | default `low_power` |
+| `temp_offset_c` | numero | `sensor.temp_offset_c` | 0–20 °C |
+| `altitude_m` | intero | `sensor.altitude_m` | 0–3000 |
+| `asc_enabled` | bool | `sensor.asc_enabled` | |
+| `asc_target_ppm` | intero | `sensor.asc_target_ppm` | 400–1000 |
+| `publish_interval_s` | intero | `telemetry.publish_interval_s` | 30–3600; multiplo di 30 (low power) o 5 (periodic) |
+| `ha_discovery` | bool | `ha.discovery` | |
+
+`mqttnode_set_apply(cur, json, len, &out, &changed_groups, &err)`: con `true`, `out` è la nuova configurazione e
+`changed_groups` la maschera `CFG_GROUP_*` per il `save` della parte su board (0 se nulla cambia); con `false` nulla
+cambia. I periodi ASC, `retain_telemetry` e le chiavi con il prefisso di sezione (`sensor.altitude_m`) non sono ammessi.
+
+## Codici d'errore (stabili, senza spazi)
+
+Finiscono in `{"ok":false,"error":"<codice>"}` su `set/result` e `cmd/<nome>/result`.
+
+| Codice | Quando |
+| :--- | :--- |
+| `invalid_json` | payload vuoto, non JSON, testo dopo il JSON |
+| `too_long` | payload oltre 1024 byte; URL OTA oltre 255 caratteri o buffer del chiamante piccolo |
+| `not_an_object` | JSON valido ma non un oggetto |
+| `empty` | `set` con oggetto senza chiavi |
+| `network_key_forbidden` | chiave `wifi.*`, `net.*`, `mqtt.*` (solo da USB) |
+| `unknown_key` | qualsiasi altra chiave |
+| `invalid_type` | tipo JSON sbagliato (stringa o bool al posto di numero, numero al posto di bool, FRC non intero) |
+| `invalid_value`, `out_of_range` | da `cfg_schema_set` (non intero, negativo, fuori range, modalità ignota) |
+| `interval_not_multiple_of_30` / `_5`, altri | da `cfg_schema_validate` (vincoli fra chiavi) |
+| `missing_field` | comando senza `target_ppm` o `url` |
+| `confirm_required` | `sensor_factory_reset` senza `{"confirm":true}` (anche payload vuoto) |
+| `invalid_url` | OTA senza `http://`/`https://` minuscolo, host vuoto, spazi o caratteri di controllo |
+
+## Payload dei comandi (solo validazione)
+
+| Comando | Payload | Funzione |
 | :--- | :--- | :--- |
-| `<base_topic>/set` | in ingresso | JSON con una o più chiavi, es. `{"measure_mode": "low_power", "temp_offset_c": 2.5}` |
-| `<base_topic>/set/result` | in uscita, QoS 1 | `{"ok": true}` oppure `{"ok": false, "error": "<motivo>"}` |
-| `<base_topic>/config` | in uscita, QoS 1, **senza retain** | configurazione corrente **senza segreti**, pubblicata all'avvio, dopo ogni `set` riuscito e su richiesta con `cmd/get_config` |
+| `ambient_pressure` | numero in hPa, 700–1200 (arrotondato) | `mqttnode_parse_ambient_pressure` |
+| `frc` | `{"target_ppm": 400..2000}` intero | `mqttnode_parse_frc` |
+| `sensor_factory_reset` | `{"confirm":true}` obbligatorio | `mqttnode_parse_sensor_factory_reset` |
+| `ota` | `{"url":"http(s)://host/..."}` max 255 caratteri | `mqttnode_parse_ota` |
 
-**Applicazione tutto-o-niente:** se una chiave non è valida non si applica nulla.
+## JSON in uscita (valori finti)
 
-`set` è configurazione che resta salvata; le azioni una tantum sono in [MQTT comandi](mqtt-comandi.md)
-(`cmd/*`).
+```json
+{"co2_ppm":742,"temperature_c":22.4,"humidity_rh":48.2,"samples":10,"rssi_dbm":-58,"uptime_s":86420}
+```
 
-## Chiavi ammesse in v1
+CO₂ al ppm intero, temperatura e umidità al decimo. **`config`** (`mqttnode_json_config`):
 
-| Chiave | Significato | Range |
-| :--- | :--- | :--- |
-| `measure_mode` (`periodic` / `low_power`) | [modalità di misura](../scd41/modalita-di-misura.md) | default `low_power` |
-| `temp_offset_c` | [temperature offset](../scd41/compensazione-temperatura-e-pressione.md) | consigliato 0–20 °C |
-| `altitude_m` | [altitudine](../scd41/compensazione-temperatura-e-pressione.md) | 0–3000 m |
-| `asc_enabled` | [ASC](../scd41/calibrazione-asc.md) | booleano |
-| `asc_target_ppm` | [ASC target](../scd41/calibrazione-asc.md): solo se REQ-001-19 conferma il supporto del comando | default 420 ppm (condizionata, Q-06) |
-| `publish_interval_s` | intervallo di pubblicazione ([telemetria](mqtt-telemetria.md)) | default 300 s; multiplo della cadenza del sensore (30 s o 5 s) |
-| `ha_discovery` | [Home Assistant discovery](home-assistant-discovery.md) | booleano |
+```json
+{"device_id":"co2-a1b2c3","hostname":"co2-a1b2c3","base_topic":"co2/co2-a1b2c3","measure_mode":"low_power",
+ "temp_offset_c":4,"altitude_m":0,"asc_enabled":true,"asc_target_ppm":420,"asc_initial_period_h":44,
+ "asc_standard_period_h":156,"publish_interval_s":300,"ha_discovery":false}
+```
 
-`retain_telemetry` è stata **eliminata** ([ADR-0004](../decisions/0004-telemetria-media-qos0.md)): la
-telemetria non ha retain. Altri range e default definitivi: nella spec del firmware di produzione.
-`asc_target_ppm` è condizionata all'esito del test (Q-06 in [domande aperte](../domande-aperte.md),
-[ADR-0005](../decisions/0005-calibrazione-e-reset.md)). I periodi ASC (44 h / 156 h) **non** sono esposti
-via MQTT: si cambiano solo dalla CLI USB.
+Scelta sui segreti: nessuna password, ma neppure SSID, host e utente MQTT e IP statico: il payload viaggia sul broker
+(anche senza retain) e quei dati non servono a chi osserva la configurazione. Le chiavi di `set` tornano con gli stessi
+nomi e tipi (un test rimanda la config a `set` senza cambiare nulla); `device_id`, `hostname`, `base_topic` e i periodi
+ASC sono sola lettura. Esiti: `{"ok":true}`, `{"ok":true,"correction_ppm":-12}`, `{"ok":false,"error":"out_of_range"}`.
 
-## Retain di `config` e `cmd/get_config`
+**Discovery** (`mqttnode_json_discovery`, uno per sensore; la versione del firmware è un argomento): `name`
+(`CO2`/`Temperature`/`Humidity`), `has_entity_name`, `unique_id` `<device_id>_<sensore>`, `state_topic`
+`<base>/telemetry`, `value_template` `{{ value_json.co2_ppm }}` (o `temperature_c`, `humidity_rh`),
+`availability_topic` `<base>/status` con `online`/`offline`, `device_class` (`carbon_dioxide`, `temperature`,
+`humidity`), `unit_of_measurement` (`ppm`, `°C`, `%`), `state_class` `measurement` e `device` con `identifiers`
+`[device_id]`, `name`, `model` `SCD41 + S2 mini`, `sw_version`. Buffer consigliati: `MQTTNODE_JSON_MAX` 512,
+`MQTTNODE_DISCOVERY_MAX` 768; se non ci stanno le funzioni restituiscono -1 e un buffer vuoto.
 
-Secondo l'[ADR-0006](../decisions/0006-topic-retained.md) `<base_topic>/config` **non è retained**. Chi
-vuole la configurazione corrente invia un messaggio a `<base_topic>/cmd/get_config`
-([MQTT comandi](mqtt-comandi.md)): il nodo risponde pubblicando su `<base_topic>/config`, senza segreti e
-senza retain. Al cambio di `base_topic` e al factory reset NVS il nodo cancella i propri topic retained
-(`status`, discovery HA) prima di lasciare il vecchio topic.
+## cJSON (D2)
 
-## Identificativi di default
-
-- `device_id` = `co2-` + ultimi 3 byte del MAC in esadecimale (es. `co2-a1b2c3`).
-- `<base_topic>` = `co2/<device_id>`, configurabile via USB.
+In ESP-IDF 6.1.1 non c'è più nel core (`components/` non ha `json`): si usa `espressif/cjson` 1.7.19 dal component
+manager, dichiarato in `firmware/components/mqttnode/idf_component.yml`. Funziona per la board (verificato con una
+build di `firmware/node` per esp32s2, poi annullata: la inclusione definitiva è di T2) e per il target linux di
+`test_host`. I payload in ingresso (non NUL-terminati) si copiano in un buffer con NUL prima del parsing.
 
 ## Cosa non si cambia via MQTT
 
-- **Credenziali Wi-Fi e MQTT:** un valore sbagliato renderebbe il nodo irraggiungibile. Solo via USB
-  ([provisioning](provisioning-usb.md)).
-- **Factory reset della configurazione (NVS):** solo con il pulsante (> 5 s) o via USB.
-
-## Persistenza dei parametri del sensore
-
-I parametri del sensore stanno nella NVS dell'ESP32 e si riapplicano all'SCD41 (RAM) a ogni avvio. Il
-firmware **non usa mai `persist_settings`** ([EEPROM](../scd41/eeprom-e-persistenza.md)).
-
-## Fonti
-
-- [ADR-0003](../decisions/0003-configurazione-v1-senza-web-ui.md), sezioni 3 e 4.
-- Range: [conversioni](../scd41/conversioni.md).
+Credenziali Wi-Fi e MQTT, rete e `base_topic` (solo via USB, [provisioning](provisioning-usb.md)); factory reset della
+configurazione (pulsante o USB). I parametri del sensore stanno in NVS e si riapplicano all'SCD41 a ogni avvio; il
+firmware non usa mai `persist_settings` ([EEPROM](../scd41/eeprom-e-persistenza.md)).
 
 ## Vedi anche
 
-- [MQTT comandi](mqtt-comandi.md)
-- [MQTT telemetria](mqtt-telemetria.md)
-- [Provisioning via USB](provisioning-usb.md)
-- [Sicurezza](sicurezza.md)
+[MQTT comandi](mqtt-comandi.md), [MQTT telemetria](mqtt-telemetria.md), [Test unitari](test-unitari.md),
+[Sicurezza](sicurezza.md)

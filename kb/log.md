@@ -264,3 +264,6 @@ Con il consenso dell'utente: `sensor factory_reset --confirm` (annulla la correz
 
 ## [2026-12-05] test | Spec 002 T7: fase B (pulsante e LED), PASS
 Pulsante 2/7/17 s e 5 pattern del LED confermati dall'utente; lo script ora riconosce il reset dal riavvio e stampa gli eventi del pulsante; una volta download mode durante `provision.py` dopo il reset (recupero con esptool). [report](tests/002-hil-report-2026-12-05-fase-b.md)
+
+## [2026-12-05] test | Spec 003 T1: logica pura di mqttnode, PASS
+Componente `mqttnode` (topic, `set` tutto o niente, JSON di telemetria/config/esiti/discovery, payload dei comandi) con 28 test sul PC scritti prima (rosso 148/28 falliti, verde 148/0). cJSON non è più nel core di IDF 6.1.1: `espressif/cjson` dal component manager (board e linux). Config pubblicata senza password né SSID/host/utente MQTT. [MQTT configurazione](firmware/mqtt-configurazione.md), [esiti](tests/003-mqtt.md)

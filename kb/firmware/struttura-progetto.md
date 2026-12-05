@@ -19,10 +19,11 @@ firmware/
   components/config/         config_schema.c (puro), config_store.c (NVS), config_cli.c, include/config.h, include/config_schema.h
   components/evlog/          evlog_ring.c (puro), evlog.c, evlog_cli.c, include/evlog.h, include/evlog_ring.h
   components/netmgr/         backoff.c (puro), netmgr.c (Wi-Fi, mDNS), include/backoff.h, include/netmgr.h
+  components/mqttnode/       mqttnode_topic.c, mqttnode_set.c, mqttnode_json.c, mqttnode_cmd.c (tutti puri, spec 003 T1), include/mqttnode.h; dipende da cJSON (component manager); client MQTT e OTA in T2/T3
   components/ui/             button_logic.c, led_pattern.c (puri), ui.c (task 20 ms), include/button_logic.h, include/led_pattern.h, include/ui.h
   components/measure/        measure_avg.c, measure_logic.c (puri), measure.c (task), measure_cli.c, Kconfig, include/measure.h, include/measure_avg.h, include/measure_logic.h
   components/cli/            cli.c, cli_line.c, cli_port.c (solo hardware), include/cli.h, include/cli_line.h
-  test_host/                 progetto IDF (target linux) con i test Unity: main/test_main.c, main/test_cli.c, main/test_board.c, main/test_i2c.c, main/test_scd41.c, main/fake_hal.c
+  test_host/                 progetto IDF (target linux) con i test Unity: main/test_main.c, main/test_cli.c, main/test_board.c, main/test_i2c.c, main/test_scd41.c, main/test_mqttnode.c, main/fake_hal.c
   bringup/                   progetto IDF del firmware di test
     CMakeLists.txt  version.txt  sdkconfig.defaults  partitions.csv
     main/main.c  main/CMakeLists.txt

@@ -16,6 +16,7 @@ void run_config_schema_tests(void);
 void run_evlog_tests(void);
 void run_measure_tests(void);
 void run_netmgr_ui_tests(void);
+void run_mqttnode_tests(void);
 
 void app_main(void)
 {
@@ -29,6 +30,7 @@ void app_main(void)
     run_evlog_tests();
     run_measure_tests();
     run_netmgr_ui_tests();
+    run_mqttnode_tests();
     int failures = UNITY_END();
     fflush(stdout);
     exit(failures == 0 ? 0 : 1);
