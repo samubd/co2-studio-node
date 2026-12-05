@@ -1,6 +1,6 @@
 # 003 — MQTT, OTA e Home Assistant: design
 
-**Stato:** bozza (2026-12-03, rivista il 2026-12-05 con l'esperienza della spec 002), da approvare. **Requisiti:** [requirements.md](requirements.md).
+**Stato:** approvata (2026-12-05; rivista con l'esperienza della spec 002). **Requisiti:** [requirements.md](requirements.md).
 **Si appoggia a:** spec [002](../002-nodo-base/design.md) (`config`, `measure` con coda comandi, `netmgr`, `evlog`).
 `measure` offre già `measure_frc()` e `measure_sensor_factory_reset()` (stop, factory reset, riapplicazione dei
 parametri della NVS), usati anche dalla CLI (`sensor frc`, `sensor factory_reset --confirm`): `mqttnode` li riusa.

@@ -1,6 +1,6 @@
 # 003 — MQTT, OTA e Home Assistant: task
 
-**Stato:** bozza (2026-12-03, rivista il 2026-12-05), da approvare. Design: [design.md](design.md). Prerequisito: spec 002 completata.
+**Stato:** approvata (2026-12-05). Design: [design.md](design.md). Prerequisito: spec 002 completata.
 
 Stesso modo di lavoro della spec 002: approvazione unica, task di fila, un commit per task, push a fine spec.
 

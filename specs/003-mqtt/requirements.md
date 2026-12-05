@@ -1,6 +1,6 @@
 # 003 — MQTT, OTA e Home Assistant: requisiti
 
-**Stato:** bozza (2026-12-03, rivista il 2026-12-05), da approvare.
+**Stato:** approvata (2026-12-05).
 **Fonte:** §4.4 e §4.6 della [specifica originale](../../kb/raw/specifiche-tecniche-nodo-co2-esp32s3-scd41.md), con
 [ADR-0003](../../kb/decisions/0003-configurazione-v1-senza-web-ui.md), [ADR-0004](../../kb/decisions/0004-telemetria-media-qos0.md),
 [ADR-0005](../../kb/decisions/0005-calibrazione-e-reset.md), [ADR-0006](../../kb/decisions/0006-topic-retained.md).
