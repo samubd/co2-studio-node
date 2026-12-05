@@ -1,7 +1,9 @@
 # 003 — MQTT, OTA e Home Assistant: design
 
-**Stato:** bozza (2026-12-03), da approvare. **Requisiti:** [requirements.md](requirements.md).
+**Stato:** bozza (2026-12-03, rivista il 2026-12-05 con l'esperienza della spec 002), da approvare. **Requisiti:** [requirements.md](requirements.md).
 **Si appoggia a:** spec [002](../002-nodo-base/design.md) (`config`, `measure` con coda comandi, `netmgr`, `evlog`).
+`measure` offre già `measure_frc()` e `measure_sensor_factory_reset()` (stop, factory reset, riapplicazione dei
+parametri della NVS), usati anche dalla CLI (`sensor frc`, `sensor factory_reset --confirm`): `mqttnode` li riusa.
 
 ## Decisioni
 
@@ -34,15 +36,26 @@
   tutto-o-niente), JSON della telemetria e della discovery.
 - **Board (`hil_003.py`):** broker reale della LAN; client di test sul PC con `paho-mqtt` (da installare con
   `pip install paho-mqtt`). Fase A automatica: connessione, `online`, telemetria con intervallo di 30 s, `set`
-  valido e non valido, `config`/`get_config`, pressione, FRC con riferimento = media corrente, reboot, discovery
-  on/off, OTA con un file servito dal PC (`python -m http.server`) e rollback con un firmware che non si connette.
-  Fase B con l'utente: scollegamento → `offline`; entità visibili in Home Assistant. Fase C: 24 h controllate a
-  inizio e fine (conteggio dei messaggi di telemetria sul broker con un sottoscrittore leggero).
+  valido e non valido, `config`/`get_config`, pressione, reboot, discovery on/off, OTA con un file servito dal PC
+  (`python -m http.server`) e rollback con un firmware che non si connette. Fase B con l'utente: scollegamento →
+  `offline`; entità visibili in Home Assistant. Fase C: 24 h controllate a inizio e fine (conteggio dei messaggi di
+  telemetria sul broker con un sottoscrittore leggero).
+- **Scritture nella EEPROM del sensore (approvate con la spec):** in tutta la fase A, nell'ordine, **un**
+  `cmd/sensor_factory_reset` con `{"confirm":true}` (verifica anche la riapplicazione dei parametri della NVS) e poi
+  **una** `cmd/frc` con riferimento = **ultima lettura istantanea** del sensore (`age_ms` minore dell'intervallo,
+  misura attiva da ≥ 185 s): stato finale = valori di fabbrica con correzione ~0. Errori (`confirm` assente, target
+  fuori range) provati senza scrivere. Lezione della spec 002 (T6): un riferimento preso prima dell'attesa dei 3 min
+  o una media di periodo invecchiano e lasciano una correzione sbagliata.
+- **Console USB:** i test passano soprattutto da MQTT; per la porta seriale `hil_003.py` riusa le funzioni di
+  `hil_002.py` (apertura con `serial_console`, recupero della console muta con `reboot` alla cieca e, se serve, con
+  esptool dal download mode; IP mascherati nei report).
 
 ## Rischi
 
 | Rischio | Mitigazione |
 | :--- | :--- |
-| Broker con autenticazione o ACL | Utente e password da `config.toml`; da verificare al primo collegamento. |
+| Broker con autenticazione o ACL | Il broker della LAN di prova non richiede credenziali (confermato dall'utente); utente e password restano facoltativi da `config.toml`. |
+| Firewall di Windows sul server HTTP dell'OTA | Alla prima esecuzione di `python -m http.server` Windows può chiedere di consentire Python sulla rete privata: azione dell'utente (~1 min) in T3. |
+| Console USB muta o download mode dopo i riavvii (OTA, reboot) | Test via MQTT; recupero automatico della console in `hil_003.py` ([resilienza](../../kb/firmware/resilienza.md)). |
 | RAM (MQTT + Wi-Fi + OTA) | Heap minimo in `status`; buffer MQTT 1 KB; soak di 24 h. |
 | OTA senza TLS | Solo LAN, documentato come limite noto (come le credenziali in NVS, [backlog](../backlog.md) B-04). |
