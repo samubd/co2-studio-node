@@ -90,6 +90,7 @@ rappresentano la specifica vigente.
 - [Report HIL spec 001 del 2026-12-03, fase E](tests/001-hil-report-2026-12-03-fase-e.md): EEPROM, FRC e factory reset; Q-13 chiusa (FRC persistente senza `persist_settings`).
 - [Prova di aerazione 2026-12-03](tests/001-prova-aerazione-2026-12-03.md): prova informale con finestra aperta (CO₂ 1771 → 618 ppm in 200 s, plateau non raggiunto) e confronto della temperatura con il riferimento dell'utente (offset 4 °C adeguato a regime in periodic).
 - [Report HIL spec 002 del 2026-12-03](tests/002-hil-report-2026-12-03.md): fase A del nodo base (T6): esito per requisito, porta chiusa 3 min, analisi della FRC fuori soglia.
+- [Report HIL spec 002 del 2026-12-05, fase B](tests/002-hil-report-2026-12-05-fase-b.md): pulsante (2/7/17 s) e LED con l'utente (T7), incidente di download mode durante il provisioning.
 - [Esiti spec 002](tests/002-nodo-base.md): una riga per task della spec 002 (nodo base) con test, esito ed evidenza.
 - [Esiti spec 001](tests/001-bring-up-scd41.md): una riga per task della spec 001 (bring-up SCD41) con test, esito ed evidenza.
 

@@ -261,3 +261,6 @@ Wi-Fi: scelta dell'AP più forte (`WIFI_ALL_CHANNEL_SCAN` + `BY_SIGNAL`), RSSI -
 
 ## [2026-12-03] test | Spec 002 T6: REQ-002-09 ripetuto, PASS
 Con il consenso dell'utente: `sensor factory_reset --confirm` (annulla la correzione FRC sbagliata di +247 ppm), poi `hil_002.py --phases A --steps FRC` con riferimento = lettura istantanea → `correction_ppm=16`, PASS. Fase A: 12/12. [report](tests/002-hil-report-2026-12-03.md)
+
+## [2026-12-05] test | Spec 002 T7: fase B (pulsante e LED), PASS
+Pulsante 2/7/17 s e 5 pattern del LED confermati dall'utente; lo script ora riconosce il reset dal riavvio e stampa gli eventi del pulsante; una volta download mode durante `provision.py` dopo il reset (recupero con esptool). [report](tests/002-hil-report-2026-12-05-fase-b.md)

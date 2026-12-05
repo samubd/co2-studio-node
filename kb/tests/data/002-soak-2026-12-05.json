@@ -1,0 +1,36 @@
+{
+ "saved_at": "2026-12-05T19:27:52",
+ "epoch": 1796495272.8164787,
+ "fw": "0.1.0",
+ "status": {
+  "state": "running",
+  "device_id": "co2-d7b778",
+  "hostname": "co2-d7b778",
+  "ip": "<ip>",
+  "rssi_dbm": "-55",
+  "uptime_s": "73",
+  "heap_free": "105968",
+  "heap_min": "100520",
+  "wifi_reconnects": "0",
+  "sensor": "ok"
+ },
+ "sensor": {
+  "state": "ok",
+  "mode": "low_power",
+  "co2_ppm": "1203",
+  "temp_c": "20.24",
+  "rh_pct": "53.50",
+  "age_ms": "8520",
+  "running_s": "72",
+  "transactions": "161",
+  "nack": "0",
+  "timeout": "0",
+  "crc_errors": "0",
+  "recoveries": "0",
+  "consecutive_errors": "0"
+ },
+ "info": {
+  "fw_version": "0.1.0",
+  "reset_reason": "sw"
+ }
+}

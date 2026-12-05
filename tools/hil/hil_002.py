@@ -1156,6 +1156,8 @@ def soak_start(ctx, path):
         print("ERRORE: serve state=running e sensor ok per avviare il soak (status=%s, sensor=%s)"
               % (snap["status"].get("state"), snap["sensor"].get("state")))
         return 1
+    if snap["status"].get("ip"):
+        snap["status"]["ip"] = "<ip>"   # repo pubblico: lo snapshot finisce in kb/tests/data
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(snap, f, indent=1)

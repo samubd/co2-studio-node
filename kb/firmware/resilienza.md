@@ -53,8 +53,14 @@ watchdog funziona anche se nessuno legge la console. Il problema vero è la cons
 
 **Verifica in T6** ([report](../tests/002-hil-report-2026-12-03.md)): nella fase A di `hil_002.py` nessun riavvio ha reso muta la console (riavvii con la porta chiusa dopo 1,5 s dall'`OK`; `debug wdt` con la porta aperta: riavvio dopo 30 s, console viva), 0 recuperi serviti. Provocata apposta (`reboot`, porta chiusa dopo 0,1 s) la console è muta e `recover_console` di `hil_002.py` la recupera al primo tentativo. La porta USB non sparisce durante i riavvii (persistenza USB): il riavvio si riconosce da `uptime_s`.
 
+**Download mode durante il provisioning (T7, 2026-12-05, una volta su almeno 6):** dopo il reset da pulsante,
+`provision.py` lanciato da `hil_002.py` si è fermato a metà (5 comandi OK, poi nessuna risposta) e la board era in
+download mode: il `reboot` alla cieca non basta. Recupero: `python -m esptool --chip esp32s2 -p <porta> --after
+hard-reset chip-id`, poi `reboot` alla cieca. Causa non determinata ([report](../tests/002-hil-report-2026-12-05-fase-b.md)).
+
 **Regole per gli script (valgono finché la causa non è chiarita):** se `ping` non risponde dopo un riavvio, inviare
-`reboot` alla cieca, tenere la porta aperta 3 s, riaprire; ricordare che la perdita della console non significa che la
+`reboot` alla cieca, tenere la porta aperta 3 s, riaprire; se ancora non risponde, la board può essere in download
+mode: `esptool ... --after hard-reset chip-id` e di nuovo `reboot` alla cieca. Ricordare che la perdita della console non significa che la
 board sia ferma (verificare con `ping` dell'IP e con `boot prev_reset_reason=` nel log). Il firmware in produzione
 non dipende dalla console: telemetria e riavvii da watchdog funzionano anche senza host.
 
